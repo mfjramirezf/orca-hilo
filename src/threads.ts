@@ -1,6 +1,6 @@
 // La carpeta de los hilos, compartida con el hook `~/.claude/hooks/hilo-chat.mjs`. Cada pieza tiene
 // un solo autor: chats/<id>.json el hook, hilos/<id>.md Claude y seguidos.json este plugin.
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Chat } from './protocol'
@@ -67,8 +67,15 @@ export function chatsOf(sessions: ReadonlySet<string>): Chat[] {
   return registeredChats()
     .filter(({ session }) => sessions.has(session))
     .sort((a, b) => b.at - a.at)
-    .map(({ id, title }) => {
-      const thread = readOrNull(join(root(), 'hilos', `${id}.md`))
-      return { id, title: goalOf(thread) ?? (title || 'Chat sin título'), followed: followed.has(id), thread }
+    .map(({ id, title, at }) => {
+      const path = join(root(), 'hilos', `${id}.md`)
+      const thread = readOrNull(path)
+      return {
+        id,
+        title: goalOf(thread) ?? (title || 'Chat sin título'),
+        followed: followed.has(id),
+        thread,
+        answered: at > (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)
+      }
     })
 }

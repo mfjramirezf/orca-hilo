@@ -8,7 +8,11 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
 - El panel muestra el chat del espacio de trabajo que está a la vista. Orca no le dice a un plugin
   qué pestaña se está mirando: con varios chats en el espacio aparece el del mensaje más reciente y
   un botón por cada uno para elegir otro.
-- **Dejar de seguir** detiene las actualizaciones y conserva el hilo escrito.
+- Arriba queda fijo de qué se trata (objetivo, en qué va, qué toca y lo aparcado); al medio, con
+  scroll, el hilo como línea de tiempo con lo más reciente primero; al pie, fijo, el botón de pausa.
+- «Te toca» va en gris. Pasa a «Te toca ya», en amarillo, solo si el trabajo está detenido hasta que
+  el usuario responda, y se apaga en cuanto escribe en ese chat.
+- **Pausar el hilo** detiene las actualizaciones y conserva el hilo escrito.
 - El hilo tiene un tope de 10 pasos de una línea. Si se pasa, se le avisa a Claude en el siguiente
   mensaje para que lo recorte.
 - Tras una compactación, o al reanudar el chat, Claude recibe el hilo de vuelta.
@@ -33,6 +37,10 @@ del chat en Orca, porque el de Claude cambia al reanudar.
 
 - `workspace:read`: saber qué espacio está a la vista.
 - `agent:read`: saber qué chats hay en ese espacio.
+
+## Créditos
+
+Las formas de los íconos de `assets/` vienen de [Lucide](https://lucide.dev) (licencia ISC).
 
 ## Desarrollo
 

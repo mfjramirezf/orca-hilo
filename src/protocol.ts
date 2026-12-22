@@ -9,6 +9,8 @@ export type Chat = {
   followed: boolean
   /** El hilo en Markdown; null si todavía no se ha escrito. */
   thread: string | null
+  /** El usuario escribió en el chat después de la última versión del hilo. */
+  answered: boolean
 }
 
 export type View = {

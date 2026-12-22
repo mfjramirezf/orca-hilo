@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, beforeEach, hostError, mockHost, mount, mountWorker, test } from 'orca/testing'
 import * as panel from './panel'
 import type { View } from './protocol'
+import { parseThread } from './thread'
 import { goalOf } from './threads'
 import * as main from './worker'
 
@@ -63,7 +64,7 @@ test('seguir un chat lo anota para el hook y dejarlo conserva su hilo', async ()
   const worker = await workerIn(['s1'])
   try {
     const followed = await worker.request('chat.follow', { id: 'a', followed: true })
-    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, thread: null }])
+    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, thread: null, answered: false }])
     assert.deepEqual(JSON.parse(readFileSync(join(folder, 'seguidos.json'), 'utf8')), ['a'])
 
     writeFileSync(join(folder, 'hilos', 'a.md'), '- **Objetivo:** no perder el hilo\n')
@@ -91,7 +92,7 @@ test('el objetivo vacío no sirve de título', () => {
 })
 
 test('el panel activa el hilo, lo muestra y sigue al espacio a la vista', async () => {
-  const chat = { id: 'a', title: 'Primer chat', followed: false, thread: null }
+  const chat = { id: 'a', title: 'Primer chat', followed: false, thread: null, answered: false }
   const requests = {
     'view.get': (): View => ({ space: 'E', chats: [chat] }),
     'chat.follow': ({ id, followed }: { id: string; followed: boolean }): View => {
@@ -104,17 +105,95 @@ test('el panel activa el hilo, lo muestra y sigue al espacio a la vista', async 
   assert.ok(view.find({ text: 'El hilo aparece aquí con la respuesta a tu próximo mensaje.' }))
 
   const one = { ...chat, followed: true, thread: '- **Objetivo:** uno' }
-  const two = { id: 'roto', title: 'Segundo chat', followed: true, thread: '- **Objetivo:** dos' }
+  const two = { id: 'roto', title: 'Segundo chat', followed: true, thread: '- **Objetivo:** dos', answered: false }
   await view.post('view.changed', { space: 'E', chats: [one, two] })
-  assert.equal(view.find({ type: 'Markdown' })?.props.content, one.thread)
+  assert.ok(view.find({ text: 'uno' }))
   await view.press({ type: 'Button', text: 'Segundo chat' })
-  assert.equal(view.find({ type: 'Markdown' })?.props.content, two.thread)
-  await view.press({ type: 'Button', text: 'Dejar de seguir' })
+  assert.ok(view.find({ text: 'dos' }))
+  await view.press({ type: 'Button', text: 'Pausar el hilo' })
   assert.ok(view.find({ type: 'Callout' }))
 
   await view.post('view.changed', { space: 'Otro', chats: [] })
   assert.equal(view.find({ type: 'EmptyState' })?.props.title, 'Sin conversación que seguir')
   assert.equal(view.find({ type: 'Callout' }), null)
+  assert.deepEqual([...view.errors, ...view.warnings], [])
+  await view.unmount()
+})
+
+const WRITTEN = `- **Objetivo:** no perder el hilo
+- **Vamos en:** el \`rediseño\`
+- **Te toca:** nada
+
+**Hilo**
+
+1. Primer paso.
+2. Segundo paso.
+
+**Aparcado**
+
+- Medir el gasto
+`
+
+test('las partes del hilo se separan; "nada" no es una tarea', () => {
+  assert.deepEqual(parseThread(WRITTEN), {
+    goal: 'no perder el hilo',
+    now: 'el rediseño',
+    yours: null,
+    blocked: false,
+    parked: ['Medir el gasto'],
+    steps: ['Primer paso.', 'Segundo paso.']
+  })
+  assert.deepEqual(parseThread(WRITTEN.replaceAll('\n', '\r\n')), parseThread(WRITTEN))
+  assert.equal(parseThread('Un texto suelto'), null)
+})
+
+test('el panel muestra lo último arriba y, si no reconoce el formato, el texto tal cual', async () => {
+  const chat = { id: 'a', title: 'x', followed: true, thread: WRITTEN, answered: false }
+  const requests = { 'view.get': (): View => ({ space: 'E', chats: [chat] }) }
+  const view = await mount(panel, { host: mockHost({ requests }) })
+  for (const text of ['Objetivo', 'Vamos en', 'Aparcado', 'Medir el gasto']) assert.ok(view.find({ text }), text)
+  assert.equal(view.find({ text: 'Te toca' }), null)
+  const texts = view.findAll({ type: 'Text' }).map((node) => node.text)
+  assert.ok(texts.indexOf('Segundo paso.') < texts.indexOf('Primer paso.'))
+  await view.post('view.changed', { space: 'E', chats: [{ ...chat, thread: 'Un texto suelto' }] })
+  assert.equal(view.find({ type: 'Markdown' })?.props.content, 'Un texto suelto')
+  assert.deepEqual([...view.errors, ...view.warnings], [])
+  await view.unmount()
+})
+
+test('un mensaje posterior al hilo cuenta como respuesta', async () => {
+  register('a', 's1', 2_000)
+  mkdirSync(join(folder, 'hilos'))
+  const path = join(folder, 'hilos', 'a.md')
+  writeFileSync(path, WRITTEN)
+  const worker = await workerIn(['s1'])
+  try {
+    utimesSync(path, 1, 1)
+    assert.equal((await worker.request('view.get')).chats[0].answered, true)
+    utimesSync(path, 3, 3)
+    assert.equal((await worker.request('view.get')).chats[0].answered, false)
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('"Te toca" va en amarillo solo si el trabajo está detenido y sin responder', async () => {
+  const chat = { id: 'a', title: 'x', followed: true, answered: false }
+  const asking = (label: string) => WRITTEN.replace('**Te toca:** nada', `**${label}:** elegir el color`)
+  const requests = { 'view.get': (): View => ({ space: 'E', chats: [{ ...chat, thread: asking('Te toca ya') }] }) }
+  const view = await mount(panel, { host: mockHost({ requests }) })
+  const icons = () => view.findAll({ type: 'Image' }).map((node) => node.props.src)
+  assert.equal(view.find({ text: 'Te toca ya' })?.props.tone, 'warning')
+  assert.ok(icons().includes('assets/te-toca-ya.png'))
+  for (const calm of [
+    { ...chat, thread: asking('Te toca ya'), answered: true },
+    { ...chat, thread: asking('Te toca') }
+  ]) {
+    await view.post('view.changed', { space: 'E', chats: [calm] })
+    assert.ok(view.find({ text: 'elegir el color' }))
+    assert.notEqual(view.find({ text: 'Te toca' })?.props.tone, 'warning')
+    assert.ok(icons().includes('assets/te-toca.png'))
+  }
   assert.deepEqual([...view.errors, ...view.warnings], [])
   await view.unmount()
 })
