@@ -7,6 +7,7 @@ import {
   Button,
   Callout,
   EmptyState,
+  Image,
   List,
   ListItem,
   Markdown,
@@ -123,20 +124,15 @@ function Timeline({ steps, times }: { steps: Step[]; times: Chat['stepTimes'] })
       {[...steps].reverse().map((step, index) => {
         const latest = index === 0
         const oldest = index === steps.length - 1
-        const tone = step.open ? 'warning' : 'success'
         const at = times[steps.length - 1 - index] ?? null
         return (
           <Box key={steps.length - index} direction="row" gap="sm" align="stretch">
             <Box width={10} shrink={false} align="center">
               <Box height={4} shrink={false} />
-              <Box
-                width={8}
-                height={8}
-                shrink={false}
-                radius="full"
-                background={latest ? tone : 'none'}
-                border={tone}
-              />
+              {/* Una imagen, porque el fondo de un Box es solo un tinte del color. */}
+              <Box width={8} height={8} shrink={false}>
+                <Image src={step.open ? 'assets/punto-abierto.png' : 'assets/punto-resuelto.png'} alt="" size="full" />
+              </Box>
               {oldest ? null : <Box width={1} grow border="neutral" />}
             </Box>
             <Box grow minWidth={0}>

@@ -221,8 +221,8 @@ test('lo que sigue abierto va en amarillo y sin su marca; lo resuelto, en verde'
   assert.deepEqual(parseThread(thread)?.steps[1], { text: 'Segundo paso.', open: true })
   const chat = { id: 'a', title: 'x', followed: true, thread, answered: false, stepTimes: [] }
   const view = await mount(panel, { host: mockHost({ requests: { 'view.get': (): View => ({ space: 'E', chats: [chat] }) } }) })
-  const dots = view.findAll({ type: 'Box' }).filter((node) => node.props.radius === 'full')
-  assert.deepEqual(dots.map((node) => node.props.border), ['warning', 'success'])
+  const dots = view.findAll({ type: 'Image' }).map((node) => node.props.src)
+  assert.deepEqual(dots, ['assets/punto-abierto.png', 'assets/punto-resuelto.png'])
   assert.ok(view.find({ text: 'Segundo paso.' }))
   assert.deepEqual([...view.errors, ...view.warnings], [])
   await view.unmount()
