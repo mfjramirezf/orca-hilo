@@ -156,34 +156,6 @@ function Timeline({ steps, times }: { steps: Step[]; times: Chat['stepTimes'] })
   )
 }
 
-/** Lo que Orca deja libre a cada lado del contenido de un panel. */
-const PANEL_PADDING = 12
-
-/**
- * La línea que separa las zonas, de borde a borde como la de las pestañas de Orca. Un Box no admite
- * márgenes negativos: cada extremo mide cero y su línea se asoma sobre el margen del panel.
- */
-function Divider() {
-  const end = (
-    <Box width={PANEL_PADDING} shrink={false}>
-      <Separator />
-    </Box>
-  )
-  return (
-    <Box direction="row" shrink={false}>
-      <Box direction="row" justify="end" width={0} shrink={false}>
-        {end}
-      </Box>
-      <Box grow minWidth={0}>
-        <Separator />
-      </Box>
-      <Box direction="row" width={0} shrink={false}>
-        {end}
-      </Box>
-    </Box>
-  )
-}
-
 function Written({ markdown, chat }: { markdown: string; chat: Chat }) {
   const thread = parseThread(markdown)
   if (thread === null) {
@@ -198,7 +170,7 @@ function Written({ markdown, chat }: { markdown: string; chat: Chat }) {
       <Box shrink={false}>
         <Summary thread={thread} answered={chat.answered} />
       </Box>
-      <Divider />
+      <Separator />
       <Box grow minHeight={0} gap="sm">
         <Text size="xs" weight="semibold">
           Hilo
