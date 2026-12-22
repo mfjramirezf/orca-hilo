@@ -1,0 +1,147 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, assert, beforeEach, mockHost, mountWorker, test } from 'orca/testing'
+import { parseThread } from './thread'
+import { goalOf, stepTimes } from './threads'
+import * as main from './worker'
+
+let folder = ''
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), 'hilo-chat-'))
+  process.env.HILO_CHAT_DIR = folder
+})
+afterEach(() => {
+  delete process.env.HILO_CHAT_DIR
+  rmSync(folder, { recursive: true })
+})
+
+function register(id: string, session: string, at: number): void {
+  mkdirSync(join(folder, 'chats'), { recursive: true })
+  writeFileSync(join(folder, 'chats', `${id}.json`), JSON.stringify({ session, title: `Título ${id}`, at }))
+}
+
+const agent = (sessionId: string | null) => ({
+  terminalId: null,
+  title: null,
+  agent: 'claude',
+  state: 'done',
+  stateStartedAt: 0,
+  sessionId,
+  task: null
+})
+
+const workerIn = (sessions: (string | null)[]) =>
+  mountWorker(main, {
+    host: mockHost({
+      results: {
+        'workspace.readContext': { workspaceId: 'e1', branch: '', displayName: 'Espacio', terminals: [] },
+        'agents.list': { agents: sessions.map(agent) }
+      }
+    })
+  })
+
+test('muestra solo los chats del espacio a la vista, el más reciente primero', async () => {
+  register('viejo', 's1', 1)
+  register('nuevo', 's2', 2)
+  register('ajeno', 's3', 3)
+  const worker = await workerIn(['s1', 's2', null])
+  try {
+    const view = await worker.request('view.get')
+    assert.equal(view.space, 'Espacio')
+    assert.deepEqual(view.chats.map(({ id }) => id), ['nuevo', 'viejo'])
+    assert.deepEqual(worker.host.callsOf('agents.list')[0], { workspaceId: 'e1' })
+    assert.deepEqual(worker.refusals, [])
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('seguir un chat lo anota para el hook y dejarlo conserva su hilo', async () => {
+  register('a', 's1', 1)
+  const worker = await workerIn(['s1'])
+  try {
+    const followed = await worker.request('chat.follow', { id: 'a', followed: true })
+    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, thread: null, answered: false, stepTimes: [] }])
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'seguidos.json'), 'utf8')), ['a'])
+
+    writeFileSync(join(folder, 'hilos', 'a.md'), '- **Objetivo:** no perder el hilo\n')
+    const paused = await worker.request('chat.follow', { id: 'a', followed: false })
+    assert.equal(paused.chats[0].followed, false)
+    assert.equal(paused.chats[0].title, 'no perder el hilo')
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'seguidos.json'), 'utf8')), [])
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('sin ningún chat registrado, la lista queda vacía', async () => {
+  const worker = await workerIn(['s1'])
+  try {
+    assert.deepEqual((await worker.request('view.get')).chats, [])
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('el objetivo vacío no sirve de título', () => {
+  assert.equal(goalOf('- **Objetivo:** \n- **Vamos en:** algo'), null)
+  assert.equal(goalOf(null), null)
+})
+
+const WRITTEN = `- **Objetivo:** no perder el hilo
+- **Vamos en:** el \`rediseño\`
+- **Te toca:** nada
+
+**Hilo**
+
+1. Primer paso.
+2. Segundo paso.
+
+**Aparcado**
+
+- Medir el gasto
+`
+
+test('las partes del hilo se separan; "nada" no es una tarea', () => {
+  assert.deepEqual(parseThread(WRITTEN), {
+    goal: 'no perder el hilo',
+    now: 'el rediseño',
+    yours: null,
+    blocked: false,
+    parked: ['Medir el gasto'],
+    steps: [
+      { text: 'Primer paso.', open: false },
+      { text: 'Segundo paso.', open: false }
+    ]
+  })
+  assert.deepEqual(parseThread(WRITTEN.replaceAll('\n', '\r\n')), parseThread(WRITTEN))
+  assert.equal(parseThread('Un texto suelto'), null)
+  assert.deepEqual(parseThread(WRITTEN.replace('2. Segundo', '2. [?] Segundo'))?.steps[1], { text: 'Segundo paso.', open: true })
+})
+
+test('un mensaje posterior al hilo cuenta como respuesta', async () => {
+  register('a', 's1', 2_000)
+  mkdirSync(join(folder, 'hilos'))
+  const path = join(folder, 'hilos', 'a.md')
+  writeFileSync(path, WRITTEN)
+  const worker = await workerIn(['s1'])
+  try {
+    utimesSync(path, 1, 1)
+    assert.equal((await worker.request('view.get')).chats[0].answered, true)
+    utimesSync(path, 3, 3)
+    assert.equal((await worker.request('view.get')).chats[0].answered, false)
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('la hora de cada paso sale de lo anotado y ninguno es posterior al siguiente', () => {
+  const thread = (...steps: string[]) => steps.map((step, index) => `${index + 1}. ${step}`).join('\n')
+  // Hilo recién escrito de una vez: solo se conoce la hora del último paso.
+  assert.deepEqual(stepTimes(thread('a', 'b', 'c'), {}, 90), [null, null, 90])
+  assert.deepEqual(stepTimes(thread('a', 'b', 'c'), { a: null, b: 20 }, 90), [null, 20, 90])
+  // Un paso antiguo reescrito toma como tope la hora del que le sigue.
+  assert.deepEqual(stepTimes(thread('a y b', 'c', 'd'), { a: 10, b: 20, c: 30 }, 90), [30, 30, 90])
+})
+

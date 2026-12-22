@@ -1,0 +1,145 @@
+.chats {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px var(--edge) 0;
+}
+
+.chats button {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 3px 8px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chats [aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.summary {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 12px;
+  max-height: 60%; /* en una ventana baja, el hilo conserva su espacio */
+  padding: 16px var(--edge) 20px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+.fact svg {
+  color: var(--muted);
+}
+
+.urgent :is(svg, .label) {
+  color: var(--yellow-text);
+}
+
+.parked li {
+  display: flex;
+  gap: 6px;
+}
+
+.parked li::before {
+  color: var(--muted);
+  content: '•';
+}
+
+h2 {
+  flex: none;
+  padding: 16px var(--edge) 12px;
+}
+
+.steps {
+  padding: 0 var(--edge) 12px;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding-bottom: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step .dot {
+  margin-top: 3.5px;
+  background: var(--green);
+}
+
+.step:not(:last-child)::before {
+  position: absolute;
+  top: 14px;
+  bottom: -1px;
+  left: 3.5px;
+  width: 1px;
+  background: var(--line);
+  content: '';
+}
+
+/* El último paso y lo que sigue abierto se leen primero. */
+.step.latest,
+.step.open {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.step.open .dot {
+  background: var(--yellow);
+}
+
+.step time {
+  line-height: inherit;
+}
+
+.raw {
+  padding: 16px var(--edge);
+  white-space: pre-wrap;
+}
+
+.waiting {
+  flex: 1;
+  padding: 16px var(--edge);
+  color: var(--muted);
+}
+
+footer {
+  flex: none;
+  padding: 12px var(--edge);
+}
+
+.follow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 24px;
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+
+.follow svg {
+  width: 12px;
+  height: 12px;
+}

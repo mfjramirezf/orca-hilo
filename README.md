@@ -43,6 +43,18 @@ del chat en Orca, porque el de Claude cambia al reanudar.
 - `workspace:read`: saber qué espacio está a la vista.
 - `agent:read`: saber qué chats hay en ese espacio.
 
+## Diseño del panel
+
+Es una página propia (`src/panel/`) y no componentes de Orca: estos no bajan de 12 px ni llegan a los
+bordes. Copia las medidas de la barra lateral de Orca (títulos de 12, texto secundario de 11, tiempos
+de 10) y toma los colores del tema. Si Orca cambia su estilo, se ajusta a mano en `base.css`.
+`base.css`, `dom.ts` y `mount.ts` son iguales en `hilo-chat` y `recap-chat`: un cambio va en ambos.
+
+## Créditos
+
+- Íconos de [Lucide](https://lucide.dev) (licencia ISC).
+- Tipografía [Geist](https://github.com/vercel/geist-font) (SIL OFL 1.1, en `src/panel/fonts/OFL.txt`).
+
 ## Desarrollo
 
 `orca plugin test .` y `orca plugin validate .`. Tras un cambio, volver a instalar con

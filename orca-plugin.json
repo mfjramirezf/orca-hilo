@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "hilo-chat",
   "name": "Hilo del chat",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Un panel que muestra en pocas líneas el hilo de la conversación que tienes abierta: objetivo, en qué va, qué te toca y el camino recorrido. Claude lo mantiene al día en los chats que elijas seguir.",
   "engines": {
     "orca": ">=1.4.274"
@@ -16,8 +16,7 @@
         "id": "hilo",
         "title": "Hilo",
         "icon": { "path": "M4 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6 7v3M6 14v3M12 5h8M12 12h8M12 19h5" },
-        "entry": "src/panel.tsx",
-        "ui": "components"
+        "entry": "src/panel/index.html"
       }
     ]
   },
