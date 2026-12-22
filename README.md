@@ -10,6 +10,9 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
   un botón por cada uno para elegir otro.
 - Arriba queda fijo de qué se trata (objetivo, en qué va, qué toca y lo aparcado); al medio, con
   scroll, el hilo como línea de tiempo con lo más reciente primero; al pie, fijo, el botón de pausa.
+- A la derecha de cada paso dice hace cuánto fue. La hora la anotan el hook y el plugin a partir de
+  cuándo se escribió el archivo; Claude no la escribe, así que no gasta tokens. Si el hilo se escribió
+  entero de una vez, los pasos anteriores al último no llevan hora.
 - «Te toca» va en gris. Pasa a «Te toca ya», en amarillo, solo si el trabajo está detenido hasta que
   el usuario responda, y se apaga en cuanto escribe en ese chat.
 - **Pausar el hilo** detiene las actualizaciones y conserva el hilo escrito.
@@ -25,7 +28,7 @@ Son dos piezas que comparten la carpeta `~/.hilo-chat`; cada archivo tiene un so
 
 | Archivo | Lo escribe | Contiene |
 |---|---|---|
-| `chats/<id>.json` | el hook | la sesión de Claude que corresponde a cada chat de Orca |
+| `chats/<id>.json` | el hook | la sesión de Claude que corresponde a cada chat de Orca y la hora de cada paso |
 | `seguidos.json` | este plugin | los chats que se siguen |
 | `hilos/<id>.md` | Claude | el hilo |
 

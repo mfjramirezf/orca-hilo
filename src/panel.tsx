@@ -12,6 +12,7 @@ import {
   Markdown,
   plugin,
   read,
+  RelativeTime,
   Row,
   set,
   Spinner,
@@ -116,18 +117,25 @@ function Summary({ thread, answered }: { thread: Thread; answered: boolean }) {
 }
 
 /** Lo más reciente va arriba: un panel de Orca no puede abrir su scroll al final. */
-function Timeline({ steps }: { steps: string[] }) {
+function Timeline({ steps, times }: { steps: string[]; times: Chat['stepTimes'] }) {
   return (
     <Box>
       {[...steps].reverse().map((step, index) => {
         const latest = index === 0
         const oldest = index === steps.length - 1
+        const at = times[steps.length - 1 - index] ?? null
         return (
           <Box key={steps.length - index} direction="row" gap="sm" align="stretch">
             <Box width={10} shrink={false} align="center">
-              <Text size="xs" tone="success">
-                {latest ? '●' : '○'}
-              </Text>
+              <Box height={4} shrink={false} />
+              <Box
+                width={8}
+                height={8}
+                shrink={false}
+                radius="full"
+                background={latest ? 'success' : 'none'}
+                border="success"
+              />
               {oldest ? null : <Box width={1} grow border="neutral" />}
             </Box>
             <Box grow minWidth={0}>
@@ -136,6 +144,13 @@ function Timeline({ steps }: { steps: string[] }) {
               </Text>
               {oldest ? null : <Box height={12} shrink={false} />}
             </Box>
+            {at === null ? null : (
+              <Box shrink={false}>
+                <Text size="xs" muted>
+                  <RelativeTime at={at} format="duration" muted />
+                </Text>
+              </Box>
+            )}
           </Box>
         )
       })}
@@ -143,7 +158,7 @@ function Timeline({ steps }: { steps: string[] }) {
   )
 }
 
-function Written({ markdown, answered }: { markdown: string; answered: boolean }) {
+function Written({ markdown, chat }: { markdown: string; chat: Chat }) {
   const thread = parseThread(markdown)
   if (thread === null) {
     return (
@@ -155,14 +170,14 @@ function Written({ markdown, answered }: { markdown: string; answered: boolean }
   return (
     <Box grow minHeight={0} gap="md">
       <Box shrink={false}>
-        <Summary thread={thread} answered={answered} />
+        <Summary thread={thread} answered={chat.answered} />
       </Box>
       <Box grow minHeight={0} gap="sm">
         <Text size="xs" weight="semibold">
           Hilo
         </Text>
         <Box grow minHeight={0} scroll="y">
-          <Timeline steps={thread.steps} />
+          <Timeline steps={thread.steps} times={chat.stepTimes} />
         </Box>
       </Box>
     </Box>
@@ -191,7 +206,7 @@ function Conversation({ chat }: { chat: Chat }) {
           </Text>
         </Box>
       ) : (
-        <Written markdown={chat.thread} answered={chat.answered} />
+        <Written markdown={chat.thread} chat={chat} />
       )}
       <Box shrink={false}>
         <Button

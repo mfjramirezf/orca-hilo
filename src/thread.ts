@@ -19,10 +19,15 @@ function field(markdown: string, label: string): string | null {
   return value ? plain(value) : null
 }
 
+/** Los pasos tal como están escritos, del más antiguo al más reciente. */
+export function stepLines(markdown: string): string[] {
+  return markdown.split(/\r?\n/).flatMap((line) => line.match(/^\d+\. +(.+)$/)?.[1] ?? [])
+}
+
 /** null si el texto no tiene el formato del hilo: el panel lo muestra entonces tal cual. */
 export function parseThread(markdown: string): Thread | null {
   const lines = markdown.split(/\r?\n/)
-  const steps = lines.flatMap((line) => line.match(/^\d+\. +(.+)$/)?.[1] ?? []).map(plain)
+  const steps = stepLines(markdown).map(plain)
   const goal = field(markdown, 'Objetivo')
   if (goal === null && steps.length === 0) return null
   const parkedAt = lines.findIndex((line) => /^\*\*Aparcado\*\*/.test(line))

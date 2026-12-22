@@ -5,7 +5,7 @@ import { afterEach, assert, beforeEach, hostError, mockHost, mount, mountWorker,
 import * as panel from './panel'
 import type { View } from './protocol'
 import { parseThread } from './thread'
-import { goalOf } from './threads'
+import { goalOf, stepTimes } from './threads'
 import * as main from './worker'
 
 let folder = ''
@@ -64,7 +64,7 @@ test('seguir un chat lo anota para el hook y dejarlo conserva su hilo', async ()
   const worker = await workerIn(['s1'])
   try {
     const followed = await worker.request('chat.follow', { id: 'a', followed: true })
-    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, thread: null, answered: false }])
+    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, thread: null, answered: false, stepTimes: [] }])
     assert.deepEqual(JSON.parse(readFileSync(join(folder, 'seguidos.json'), 'utf8')), ['a'])
 
     writeFileSync(join(folder, 'hilos', 'a.md'), '- **Objetivo:** no perder el hilo\n')
@@ -92,7 +92,7 @@ test('el objetivo vacío no sirve de título', () => {
 })
 
 test('el panel activa el hilo, lo muestra y sigue al espacio a la vista', async () => {
-  const chat = { id: 'a', title: 'Primer chat', followed: false, thread: null, answered: false }
+  const chat = { id: 'a', title: 'Primer chat', followed: false, thread: null, answered: false, stepTimes: [] }
   const requests = {
     'view.get': (): View => ({ space: 'E', chats: [chat] }),
     'chat.follow': ({ id, followed }: { id: string; followed: boolean }): View => {
@@ -105,7 +105,7 @@ test('el panel activa el hilo, lo muestra y sigue al espacio a la vista', async 
   assert.ok(view.find({ text: 'El hilo aparece aquí con la respuesta a tu próximo mensaje.' }))
 
   const one = { ...chat, followed: true, thread: '- **Objetivo:** uno' }
-  const two = { id: 'roto', title: 'Segundo chat', followed: true, thread: '- **Objetivo:** dos', answered: false }
+  const two = { id: 'roto', title: 'Segundo chat', followed: true, thread: '- **Objetivo:** dos', answered: false, stepTimes: [] }
   await view.post('view.changed', { space: 'E', chats: [one, two] })
   assert.ok(view.find({ text: 'uno' }))
   await view.press({ type: 'Button', text: 'Segundo chat' })
@@ -148,7 +148,7 @@ test('las partes del hilo se separan; "nada" no es una tarea', () => {
 })
 
 test('el panel muestra lo último arriba y, si no reconoce el formato, el texto tal cual', async () => {
-  const chat = { id: 'a', title: 'x', followed: true, thread: WRITTEN, answered: false }
+  const chat = { id: 'a', title: 'x', followed: true, thread: WRITTEN, answered: false, stepTimes: [] }
   const requests = { 'view.get': (): View => ({ space: 'E', chats: [chat] }) }
   const view = await mount(panel, { host: mockHost({ requests }) })
   for (const text of ['Objetivo', 'Vamos en', 'Aparcado', 'Medir el gasto']) assert.ok(view.find({ text }), text)
@@ -178,7 +178,7 @@ test('un mensaje posterior al hilo cuenta como respuesta', async () => {
 })
 
 test('"Te toca" va en amarillo solo si el trabajo está detenido y sin responder', async () => {
-  const chat = { id: 'a', title: 'x', followed: true, answered: false }
+  const chat = { id: 'a', title: 'x', followed: true, answered: false, stepTimes: [] }
   const asking = (label: string) => WRITTEN.replace('**Te toca:** nada', `**${label}:** elegir el color`)
   const requests = { 'view.get': (): View => ({ space: 'E', chats: [{ ...chat, thread: asking('Te toca ya') }] }) }
   const view = await mount(panel, { host: mockHost({ requests }) })
@@ -191,6 +191,24 @@ test('"Te toca" va en amarillo solo si el trabajo está detenido y sin responder
     assert.ok(view.find({ text: 'elegir el color' }))
     assert.notEqual(view.find({ text: 'Te toca' })?.props.tone, 'warning')
   }
+  assert.deepEqual([...view.errors, ...view.warnings], [])
+  await view.unmount()
+})
+
+test('la hora de cada paso sale de lo anotado y ninguno es posterior al siguiente', () => {
+  const thread = (...steps: string[]) => steps.map((step, index) => `${index + 1}. ${step}`).join('\n')
+  // Hilo recién escrito de una vez: solo se conoce la hora del último paso.
+  assert.deepEqual(stepTimes(thread('a', 'b', 'c'), {}, 90), [null, null, 90])
+  assert.deepEqual(stepTimes(thread('a', 'b', 'c'), { a: null, b: 20 }, 90), [null, 20, 90])
+  // Un paso antiguo reescrito toma como tope la hora del que le sigue.
+  assert.deepEqual(stepTimes(thread('a y b', 'c', 'd'), { a: 10, b: 20, c: 30 }, 90), [30, 30, 90])
+})
+
+test('el panel dice hace cuánto fue cada paso, si lo sabe', async () => {
+  const at = Date.now() - 3 * 3_600_000
+  const chat = { id: 'a', title: 'x', followed: true, thread: WRITTEN, answered: false, stepTimes: [null, at] }
+  const view = await mount(panel, { host: mockHost({ requests: { 'view.get': (): View => ({ space: 'E', chats: [chat] }) } }) })
+  assert.deepEqual(view.findAll({ type: 'RelativeTime' }).map((node) => node.props.at), [at])
   assert.deepEqual([...view.errors, ...view.warnings], [])
   await view.unmount()
 })

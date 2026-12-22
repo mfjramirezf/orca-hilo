@@ -4,6 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wri
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Chat } from './protocol'
+import { stepLines } from './thread'
 
 function root(): string {
   return process.env.HILO_CHAT_DIR ?? join(homedir(), '.hilo-chat')
@@ -18,7 +19,14 @@ function readOrNull(path: string): string | null {
   }
 }
 
-type Registered = { id: string; session: string; title: string; at: number }
+/** `steps` es la hora de cada paso que el hook ya vio. */
+type Registered = {
+  id: string
+  session: string
+  title: string
+  at: number
+  steps?: Record<string, number | null>
+}
 
 function registeredChats(): Registered[] {
   let names: string[]
@@ -61,21 +69,46 @@ export function goalOf(thread: string | null): string | null {
   return thread?.match(/^- \*\*Objetivo:\*\*[ \t]*(\S.*)$/m)?.[1].trim() ?? null
 }
 
+/**
+ * La hora de cada paso: la que anotó el hook o, si es de la respuesta en curso, la de la última
+ * escritura (misma regla que `datedSteps` del hook). Ningún paso es posterior al que le sigue: así
+ * uno reescrito o fundido no parece recién ocurrido.
+ */
+export function stepTimes(thread: string, known: Record<string, number | null>, written: number): (number | null)[] {
+  const steps = stepLines(thread)
+  const fresh = !steps.some((step) => Object.hasOwn(known, step))
+  let limit = Infinity
+  return steps
+    .map((step, index) => {
+      if (Object.hasOwn(known, step)) return known[step]
+      return fresh && index < steps.length - 1 ? null : written
+    })
+    .reverse()
+    .map((time) => {
+      if (time === null) return null
+      limit = Math.min(limit, time)
+      return limit
+    })
+    .reverse()
+}
+
 /** Los chats que corresponden a esas sesiones de Claude, del mensaje más reciente al más antiguo. */
 export function chatsOf(sessions: ReadonlySet<string>): Chat[] {
   const followed = new Set(followedChats())
   return registeredChats()
     .filter(({ session }) => sessions.has(session))
     .sort((a, b) => b.at - a.at)
-    .map(({ id, title, at }) => {
+    .map(({ id, title, at, steps }) => {
       const path = join(root(), 'hilos', `${id}.md`)
       const thread = readOrNull(path)
+      const written = Math.round(statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)
       return {
         id,
         title: goalOf(thread) ?? (title || 'Chat sin título'),
         followed: followed.has(id),
         thread,
-        answered: at > (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)
+        answered: at > written,
+        stepTimes: thread === null ? [] : stepTimes(thread, steps ?? {}, written)
       }
     })
 }

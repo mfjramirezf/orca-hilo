@@ -11,6 +11,8 @@ export type Chat = {
   thread: string | null
   /** El usuario escribió en el chat después de la última versión del hilo. */
   answered: boolean
+  /** Cuándo apareció cada paso, en el orden del hilo; null si no se sabe. */
+  stepTimes: (number | null)[]
 }
 
 export type View = {
