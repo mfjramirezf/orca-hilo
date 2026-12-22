@@ -1,5 +1,5 @@
 // La carpeta de los hilos, compartida con el hook `~/.claude/hooks/hilo-chat.mjs`. Cada pieza tiene
-// un solo autor: chats/<id>.json el hook, hilos/<id>.md Claude y seguidos.json este plugin.
+// un solo autor: chats/<id>.json el hook, hilos/<id>.md Claude y elegidos.json este plugin.
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -19,12 +19,17 @@ function readOrNull(path: string): string | null {
   }
 }
 
-/** `steps` es la hora de cada paso que el hook ya vio. */
+/**
+ * `since` es la hora del primer mensaje; `auto`, que el usuario escribió en él y no es de un bot: se
+ * sigue sin pedirlo; `steps`, la hora de cada paso que el hook ya vio.
+ */
 type Registered = {
   id: string
   session: string
   title: string
   at: number
+  since?: number
+  auto?: boolean
   steps?: Record<string, number | null>
 }
 
@@ -44,18 +49,19 @@ function registeredChats(): Registered[] {
     })
 }
 
-export function followedChats(): string[] {
-  return JSON.parse(readOrNull(join(root(), 'seguidos.json')) ?? '[]') as string[]
+/** Lo que el usuario decidió con el botón, por chat; sin decisión vale `auto` (misma regla que el hook). */
+function choices(): Record<string, boolean> {
+  return JSON.parse(readOrNull(join(root(), 'elegidos.json')) ?? '{}') as Record<string, boolean>
 }
 
 export function setFollowed(id: string, followed: boolean): void {
-  const others = followedChats().filter((other) => other !== id)
-  const path = join(root(), 'seguidos.json')
+  const next = { ...choices(), [id]: followed }
+  const path = join(root(), 'elegidos.json')
   const temporary = `${path}.${process.pid}.tmp`
   mkdirSync(root(), { recursive: true })
   // La carpeta de los hilos queda lista para que Claude escriba el primero.
   mkdirSync(join(root(), 'hilos'), { recursive: true })
-  writeFileSync(temporary, `${JSON.stringify(followed ? [...others, id] : others)}\n`)
+  writeFileSync(temporary, `${JSON.stringify(next)}\n`)
   try {
     renameSync(temporary, path) // el hook nunca lee el archivo a medio escribir
   } catch (error) {
@@ -97,18 +103,19 @@ export function stepTimes(thread: string, known: Record<string, number | null>, 
  * antiguo. Sin objetivo ni nombre de pestaña, queda el comienzo del primer mensaje.
  */
 export function chatsOf(sessions: ReadonlyMap<string, string | null>): Chat[] {
-  const followed = new Set(followedChats())
+  const chosen = choices()
   return registeredChats()
     .filter(({ session }) => sessions.has(session))
     .sort((a, b) => b.at - a.at)
-    .map(({ id, session, title, at, steps }) => {
+    .map(({ id, session, title, at, since, auto, steps }) => {
       const path = join(root(), 'hilos', `${id}.md`)
       const thread = readOrNull(path)
       const written = Math.round(statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)
       return {
         id,
         title: goalOf(thread) || sessions.get(session) || title || 'Chat sin título',
-        followed: followed.has(id),
+        followed: chosen[id] ?? auto ?? false,
+        since: since ?? null,
         thread,
         answered: at > written,
         stepTimes: thread === null ? [] : stepTimes(thread, steps ?? {}, written)

@@ -16,9 +16,9 @@ afterEach(() => {
   rmSync(folder, { recursive: true })
 })
 
-function register(id: string, session: string, at: number): void {
+function register(id: string, session: string, at: number, more = {}): void {
   mkdirSync(join(folder, 'chats'), { recursive: true })
-  writeFileSync(join(folder, 'chats', `${id}.json`), JSON.stringify({ session, title: `Título ${id}`, at }))
+  writeFileSync(join(folder, 'chats', `${id}.json`), JSON.stringify({ session, title: `Título ${id}`, at, ...more }))
 }
 
 const agent = (sessionId: string | null) => ({
@@ -63,14 +63,28 @@ test('seguir un chat lo anota para el hook y dejarlo conserva su hilo', async ()
   const worker = await workerIn(['s1'])
   try {
     const followed = await worker.request('chat.follow', { id: 'a', followed: true })
-    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, thread: null, answered: false, stepTimes: [] }])
-    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'seguidos.json'), 'utf8')), ['a'])
+    assert.deepEqual(followed.chats, [{ id: 'a', title: 'Título a', followed: true, since: null, thread: null, answered: false, stepTimes: [] }])
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'elegidos.json'), 'utf8')), { a: true })
 
     writeFileSync(join(folder, 'hilos', 'a.md'), '- **Objetivo:** no perder el hilo\n')
     const paused = await worker.request('chat.follow', { id: 'a', followed: false })
     assert.equal(paused.chats[0].followed, false)
     assert.equal(paused.chats[0].title, 'no perder el hilo')
-    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'seguidos.json'), 'utf8')), [])
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'elegidos.json'), 'utf8')), { a: false })
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('un chat del usuario se sigue solo, y pausarlo manda', async () => {
+  register('propio', 's1', 2, { auto: true, since: 1 })
+  register('de-un-bot', 's2', 1, { auto: false })
+  const worker = await workerIn(['s1', 's2'])
+  try {
+    const seen = (await worker.request('view.get')).chats
+    assert.deepEqual(seen.map(({ followed, since }) => [followed, since]), [[true, 1], [false, null]])
+    const paused = await worker.request('chat.follow', { id: 'propio', followed: false })
+    assert.equal(paused.chats[0].followed, false)
   } finally {
     await worker.deactivate()
   }

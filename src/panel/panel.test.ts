@@ -18,7 +18,7 @@ const WRITTEN = `- **Objetivo:** no perder el hilo
 
 - Medir el gasto
 `
-const chat: Chat = { id: 'a', title: 'Primer chat', followed: true, thread: WRITTEN, answered: false, stepTimes: [] }
+const chat: Chat = { id: 'a', title: 'Primer chat', followed: true, since: null, thread: WRITTEN, answered: false, stepTimes: [] }
 const seeing = (...chats: Chat[]): View => ({ space: 'E', chats })
 const mounting = (...chats: Chat[]) => mountPanel(start, { 'view.get': () => seeing(...chats) })
 
@@ -34,7 +34,7 @@ test('activa el hilo, deja elegir entre chats y avisa si algo falla', async () =
   assert.ok(view.text().includes('Esta conversación no tiene hilo'))
   assert.deepEqual(view.all('.paused'), [])
   await view.press('button', 'Seguir el hilo')
-  assert.ok(view.text().includes('Aparece aquí con la respuesta a tu próximo mensaje.'))
+  assert.ok(view.text().includes('Aparece aquí en cuanto la conversación tenga un rumbo.'))
 
   const two: Chat = { ...chat, id: 'roto', title: 'Segundo chat', thread: '- **Objetivo:** dos' }
   view.post('view.changed', seeing(chat, two))
@@ -60,6 +60,14 @@ test('lo último va arriba; el último paso y lo abierto se destacan', async () 
   assert.deepEqual(view.texts('.step'), ['Tercer paso.3h', 'Segundo paso.3h', 'Primer paso.'])
   assert.deepEqual(view.all('.step').map((node) => node.className), ['step latest', 'step open', 'step'])
   assert.deepEqual(view.all('.dot').map((node) => node.getAttribute('aria-label')), ['Resuelto', 'Abierto', 'Resuelto'])
+  view.unmount()
+})
+
+test('junto al título dice hace cuánto se abrió la conversación', async () => {
+  const view = await mounting({ ...chat, since: Date.now() - 2 * 86_400_000 })
+  assert.deepEqual(view.texts('header'), ['Hiloabierto hace 2d'])
+  view.post('view.changed', seeing(chat))
+  assert.deepEqual(view.texts('header'), ['Hilo'])
   view.unmount()
 })
 

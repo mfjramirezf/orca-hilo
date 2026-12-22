@@ -7,6 +7,8 @@ export type Chat = {
   /** El objetivo del hilo, o el comienzo del primer mensaje visto. */
   title: string
   followed: boolean
+  /** Cuándo se envió el primer mensaje; null si aún no se sabe. */
+  since: number | null
   /** El hilo en Markdown; null si todavía no se ha escrito. */
   thread: string | null
   /** El usuario escribió en el chat después de la última versión del hilo. */

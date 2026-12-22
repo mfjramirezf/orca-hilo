@@ -3,8 +3,10 @@
 Un panel de Orca que muestra, en pocas líneas, el hilo de la conversación con Claude: objetivo, en
 qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
 
-- **Seguir el hilo**: se activa por conversación, desde el panel. Claude lo escribe en la respuesta
-  al siguiente mensaje y después solo lo toca cuando algo cambia el rumbo.
+- Se activa solo desde el primer mensaje que escribe el usuario. Claude crea el hilo cuando ya se sabe
+  qué se quiere lograr (una pregunta suelta no lo necesita) y después solo lo toca cuando algo cambia
+  el rumbo. Los bots, las automatizaciones y los chats que abren otros agentes no se siguen solos.
+- Junto al título «Hilo» dice hace cuánto se envió el primer mensaje de la conversación.
 - El panel muestra el chat del espacio de trabajo que está a la vista. Orca no le dice a un plugin
   qué pestaña se está mirando: con varios chats en el espacio aparece el del mensaje más reciente y
   un botón por cada uno para elegir otro.
@@ -18,7 +20,8 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
 - «Te toca» va en gris. Pasa a «Te toca ya», en amarillo, solo si el trabajo está detenido hasta que
   el usuario responda, y se apaga en cuanto escribe en ese chat.
 - En pausa, el botón «Reanudar el hilo» va en amarillo.
-- Una conversación sin hilo muestra una silueta de la línea de tiempo y el botón para seguirla.
+- Una conversación sin hilo muestra una silueta de la línea de tiempo. Si no se sigue sola, el botón
+  **Seguir el hilo** la activa.
 - **Pausar el hilo** detiene las actualizaciones y conserva el hilo escrito.
 - El hilo tiene un tope de 10 pasos de una línea. Si se pasa, se le avisa a Claude en el siguiente
   mensaje para que lo recorte.
@@ -32,8 +35,8 @@ Son dos piezas que comparten la carpeta `~/.hilo-chat`; cada archivo tiene un so
 
 | Archivo | Lo escribe | Contiene |
 |---|---|---|
-| `chats/<id>.json` | el hook | la sesión de Claude que corresponde a cada chat de Orca y la hora de cada paso |
-| `seguidos.json` | este plugin | los chats que se siguen |
+| `chats/<id>.json` | el hook | la sesión de Claude que corresponde a cada chat de Orca, la hora del primer mensaje y la de cada paso, y si se sigue solo |
+| `elegidos.json` | este plugin | los chats que el usuario siguió o pausó con el botón |
 | `hilos/<id>.md` | Claude | el hilo |
 
 El hook es `~/.claude/hooks/hilo-chat.mjs` (eventos `UserPromptSubmit` y `SessionStart`, respaldado

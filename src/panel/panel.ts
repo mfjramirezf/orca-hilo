@@ -52,11 +52,19 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
   return list
 }
 
+/** El título y hace cuánto se abrió la conversación. */
+function heading(since: number | null): HTMLElement {
+  if (since === null) return el('header', '', el('h2', '', 'Hilo'))
+  const age = timeSince(since)
+  age.title = `Primer mensaje: ${age.title}`
+  return el('header', '', el('h2', '', 'Hilo'), el('span', 'age', 'abierto hace ', age))
+}
+
 function written(markdown: string, chat: Chat): Node[] {
   const thread = parseThread(markdown)
   // Si Claude no respetó el formato, se muestra lo que escribió.
   if (thread === null) return [el('div', 'raw scroll', markdown)]
-  return [summary(thread, chat.answered), el('h2', '', 'Hilo'), timeline(thread.steps, chat.stepTimes)]
+  return [summary(thread, chat.answered), heading(chat.since), timeline(thread.steps, chat.stepTimes)]
 }
 
 /** Una conversación que aún no tiene nada escrito: la silueta de lo que habrá, y el botón a mano. */
@@ -72,7 +80,7 @@ function blank(followed: boolean, toggle: HTMLElement): HTMLElement {
       'p',
       '',
       followed
-        ? 'Aparece aquí con la respuesta a tu próximo mensaje.'
+        ? 'Aparece aquí en cuanto la conversación tenga un rumbo.'
         : 'Síguela para ver aquí en qué va, qué te toca y el camino recorrido.'
     ),
     toggle
