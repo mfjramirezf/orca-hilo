@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "hilo-chat",
   "name": "Hilo del chat",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Un panel que muestra en pocas líneas el hilo de la conversación que tienes abierta: objetivo, en qué va, qué te toca y el camino recorrido. Claude lo mantiene al día en los chats que elijas seguir.",
   "engines": {
     "orca": ">=1.4.274"
