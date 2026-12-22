@@ -1,0 +1,47 @@
+# Hilo del chat
+
+Un panel de Orca que muestra, en pocas líneas, el hilo de la conversación con Claude: objetivo, en
+qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
+
+- **Seguir el hilo**: se activa por conversación, desde el panel. Claude lo escribe en la respuesta
+  al siguiente mensaje y después solo lo toca cuando algo cambia el rumbo.
+- El panel muestra el chat del espacio de trabajo que está a la vista. Orca no le dice a un plugin
+  qué pestaña se está mirando: con varios chats en el espacio aparece el del mensaje más reciente y
+  un botón por cada uno para elegir otro.
+- **Dejar de seguir** detiene las actualizaciones y conserva el hilo escrito.
+- El hilo tiene un tope de 10 pasos de una línea. Si se pasa, se le avisa a Claude en el siguiente
+  mensaje para que lo recorte.
+- Tras una compactación, o al reanudar el chat, Claude recibe el hilo de vuelta.
+- Mostrar el panel no gasta tokens; escribir el hilo sí, porque cada cambio es un paso de Claude.
+- Solo aplica a los chats de Claude en Orca, en este equipo.
+
+## Cómo funciona
+
+Son dos piezas que comparten la carpeta `~/.hilo-chat`; cada archivo tiene un solo autor:
+
+| Archivo | Lo escribe | Contiene |
+|---|---|---|
+| `chats/<id>.json` | el hook | la sesión de Claude que corresponde a cada chat de Orca |
+| `seguidos.json` | este plugin | los chats que se siguen |
+| `hilos/<id>.md` | Claude | el hilo |
+
+El hook es `~/.claude/hooks/hilo-chat.mjs` (eventos `UserPromptSubmit` y `SessionStart`, respaldado
+aparte). El formato y los topes del hilo están ahí. `<id>` es el identificador
+del chat en Orca, porque el de Claude cambia al reanudar.
+
+## Accesos
+
+- `workspace:read`: saber qué espacio está a la vista.
+- `agent:read`: saber qué chats hay en ese espacio.
+
+## Desarrollo
+
+`orca plugin test .` y `orca plugin validate .`. Tras un cambio, volver a instalar con
+`orca plugin install <carpeta>`.
+
+## Desinstalar
+
+1. `orca plugin uninstall local.hilo-chat`
+2. Quitar las entradas `hilo-chat.mjs` de `UserPromptSubmit` y `SessionStart` en
+   `~/.claude/settings.json`.
+3. Borrar `~/.claude/hooks/hilo-chat.mjs` y la carpeta `~/.hilo-chat`.

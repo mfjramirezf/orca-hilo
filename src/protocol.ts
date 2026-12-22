@@ -1,0 +1,32 @@
+// Contrato entre el panel y el worker: src/panel.tsx y src/worker.ts leen ambos este archivo.
+
+/** Un chat de Claude del espacio que está a la vista. */
+export type Chat = {
+  /** Identificador del chat en Orca. */
+  id: string
+  /** El objetivo del hilo, o el comienzo del primer mensaje visto. */
+  title: string
+  followed: boolean
+  /** El hilo en Markdown; null si todavía no se ha escrito. */
+  thread: string | null
+}
+
+export type View = {
+  /** Nombre del espacio a la vista; null si no hay ninguno. */
+  space: string | null
+  /** Del que tuvo un mensaje más reciente al más antiguo. */
+  chats: Chat[]
+}
+
+declare module 'orca' {
+  interface PluginRequests {
+    /** Los chats del espacio a la vista, con su hilo. */
+    'view.get': { output: View }
+    /** Empieza o deja de seguir el hilo de un chat. */
+    'chat.follow': { input: { id: string; followed: boolean }; output: View }
+  }
+  interface PluginPanelEvents {
+    /** Cambió el espacio a la vista, sus chats o un hilo. */
+    'view.changed': View
+  }
+}
