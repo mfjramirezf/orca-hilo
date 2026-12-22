@@ -26,6 +26,9 @@ import {
 import type { Chat, View } from './protocol'
 import { parseThread, type Step, type Thread } from './thread'
 
+/** Lo que Orca reserva a la derecha de un panel para su barra; se repite a la izquierda para centrar. */
+const PANEL_GUTTER = 10
+
 /** Lo último que respondió el worker; null hasta la primera respuesta. */
 const view = atom<View | null>(null)
 const failure = atom<string | null>(null)
@@ -156,6 +159,34 @@ function Timeline({ steps, times }: { steps: Step[]; times: Chat['stepTimes'] })
   )
 }
 
+/** El margen que Orca deja a cada lado del contenido de un panel. */
+const PANEL_PADDING = 12
+
+/**
+ * La línea entre las zonas: sobresale del texto a ambos lados, como las de la barra lateral de Orca.
+ * Un Box no admite márgenes negativos: cada extremo mide cero y su línea se asoma sobre el margen.
+ */
+function Divider() {
+  const end = (
+    <Box width={PANEL_PADDING} shrink={false}>
+      <Separator />
+    </Box>
+  )
+  return (
+    <Box direction="row" shrink={false}>
+      <Box direction="row" justify="end" width={0} shrink={false}>
+        {end}
+      </Box>
+      <Box grow minWidth={0}>
+        <Separator />
+      </Box>
+      <Box direction="row" width={0} shrink={false}>
+        {end}
+      </Box>
+    </Box>
+  )
+}
+
 function Written({ markdown, chat }: { markdown: string; chat: Chat }) {
   const thread = parseThread(markdown)
   if (thread === null) {
@@ -166,17 +197,23 @@ function Written({ markdown, chat }: { markdown: string; chat: Chat }) {
     )
   }
   return (
-    <Box grow minHeight={0} gap="md">
+    <Box grow minHeight={0} gap="lg">
       <Box shrink={false}>
         <Summary thread={thread} answered={chat.answered} />
       </Box>
-      <Separator />
-      <Box grow minHeight={0} gap="sm">
-        <Text size="xs" weight="semibold">
+      <Divider />
+      <Box grow minHeight={0} gap="md">
+        <Text size="xs" weight="medium" muted>
           Hilo
         </Text>
         <Box grow minHeight={0} scroll="y">
-          <Timeline steps={thread.steps} times={chat.stepTimes} />
+          <Box direction="row" gap="sm">
+            <Box grow minWidth={0}>
+              <Timeline steps={thread.steps} times={chat.stepTimes} />
+            </Box>
+            {/* Separa los tiempos de la barra de desplazamiento. */}
+            <Box width={2} shrink={false} />
+          </Box>
         </Box>
       </Box>
     </Box>
@@ -241,14 +278,17 @@ export default function Panel() {
     )
   }
   return (
-    <Box height="100%" gap="md">
-      {error ? (
-        <Callout tone="warning" title="No se pudo completar la acción">
-          {error}
-        </Callout>
-      ) : null}
-      {now.chats.length > 1 ? <Choices chats={now.chats} current={current} /> : null}
-      <Conversation chat={current} />
+    <Box direction="row" height="100%" align="stretch">
+      <Box width={PANEL_GUTTER} shrink={false} />
+      <Box grow minWidth={0} minHeight={0} gap="md">
+        {error ? (
+          <Callout tone="warning" title="No se pudo completar la acción">
+            {error}
+          </Callout>
+        ) : null}
+        {now.chats.length > 1 ? <Choices chats={now.chats} current={current} /> : null}
+        <Conversation chat={current} />
+      </Box>
     </Box>
   )
 }
