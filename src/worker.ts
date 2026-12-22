@@ -15,7 +15,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     const context = await orca.host.call('workspace.readContext')
     if (!context?.workspaceId) return { space: null, chats: [] }
     const { agents } = await orca.host.call('agents.list', { workspaceId: context.workspaceId })
-    const sessions = new Set(agents.flatMap(({ sessionId }) => (sessionId ? [sessionId] : [])))
+    const sessions = new Map(
+      agents.flatMap(({ sessionId, title }) => (sessionId ? [[sessionId, title] as const] : []))
+    )
     return { space: context.displayName, chats: chatsOf(sessions) }
   }
 

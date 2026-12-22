@@ -17,6 +17,8 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
   entero de una vez, los pasos anteriores al último no llevan hora.
 - «Te toca» va en gris. Pasa a «Te toca ya», en amarillo, solo si el trabajo está detenido hasta que
   el usuario responda, y se apaga en cuanto escribe en ese chat.
+- En pausa, el botón «Reanudar el hilo» va en amarillo.
+- Una conversación sin hilo muestra una silueta de la línea de tiempo y el botón para seguirla.
 - **Pausar el hilo** detiene las actualizaciones y conserva el hilo escrito.
 - El hilo tiene un tope de 10 pasos de una línea. Si se pasa, se le avisa a Claude en el siguiente
   mensaje para que lo recorte.

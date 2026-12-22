@@ -92,19 +92,22 @@ export function stepTimes(thread: string, known: Record<string, number | null>, 
     .reverse()
 }
 
-/** Los chats que corresponden a esas sesiones de Claude, del mensaje más reciente al más antiguo. */
-export function chatsOf(sessions: ReadonlySet<string>): Chat[] {
+/**
+ * Los chats de esas sesiones de Claude (con el nombre de su pestaña), del mensaje más reciente al más
+ * antiguo. Sin objetivo ni nombre de pestaña, queda el comienzo del primer mensaje.
+ */
+export function chatsOf(sessions: ReadonlyMap<string, string | null>): Chat[] {
   const followed = new Set(followedChats())
   return registeredChats()
     .filter(({ session }) => sessions.has(session))
     .sort((a, b) => b.at - a.at)
-    .map(({ id, title, at, steps }) => {
+    .map(({ id, session, title, at, steps }) => {
       const path = join(root(), 'hilos', `${id}.md`)
       const thread = readOrNull(path)
       const written = Math.round(statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)
       return {
         id,
-        title: goalOf(thread) ?? (title || 'Chat sin título'),
+        title: goalOf(thread) || sessions.get(session) || title || 'Chat sin título',
         followed: followed.has(id),
         thread,
         answered: at > written,

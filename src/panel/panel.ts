@@ -59,6 +59,26 @@ function written(markdown: string, chat: Chat): Node[] {
   return [summary(thread, chat.answered), el('h2', '', 'Hilo'), timeline(thread.steps, chat.stepTimes)]
 }
 
+/** Una conversación que aún no tiene nada escrito: la silueta de lo que habrá, y el botón a mano. */
+function blank(followed: boolean, toggle: HTMLElement): HTMLElement {
+  const sketch = el('div', 'sketch', ...[0, 1, 2].map(() => el('span', '', el('i', 'dot'))))
+  sketch.setAttribute('aria-hidden', 'true')
+  return el(
+    'section',
+    'blank',
+    sketch,
+    el('strong', '', followed ? 'El hilo está por empezar' : 'Esta conversación no tiene hilo'),
+    el(
+      'p',
+      '',
+      followed
+        ? 'Aparece aquí con la respuesta a tu próximo mensaje.'
+        : 'Síguela para ver aquí en qué va, qué te toca y el camino recorrido.'
+    ),
+    toggle
+  )
+}
+
 export function start(bridge: Bridge): () => void {
   let view: View | null = null
   let failure: string | null = null
@@ -98,7 +118,7 @@ export function start(bridge: Bridge): () => void {
     const started = chat.followed || chat.thread !== null
     const toggle = button(
       'follow',
-      'follow',
+      started && !chat.followed ? 'follow paused' : 'follow',
       () => follow(chat, !chat.followed),
       icon(chat.followed ? 'pause' : 'play'),
       chat.followed ? 'Pausar el hilo' : started ? 'Reanudar el hilo' : 'Seguir el hilo'
@@ -108,8 +128,8 @@ export function start(bridge: Bridge): () => void {
         ? 'Claude deja de actualizarlo; lo escrito se conserva'
         : 'Claude vuelve a actualizarlo'
     }
-    const waiting = started ? 'El hilo aparece aquí con la respuesta a tu próximo mensaje.' : `Sin hilo: ${chat.title}`
-    return [...(chat.thread === null ? [el('p', 'waiting', waiting)] : written(chat.thread, chat)), el('footer', '', toggle)]
+    if (chat.thread === null) return [blank(chat.followed, toggle)]
+    return [...written(chat.thread, chat), el('footer', '', toggle)]
   }
 
   function draw(): void {

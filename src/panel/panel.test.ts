@@ -31,9 +31,10 @@ test('activa el hilo, deja elegir entre chats y avisa si algo falla', async () =
       return seeing({ ...fresh, followed })
     }
   })
-  assert.ok(view.text().includes('Sin hilo: Primer chat'))
+  assert.ok(view.text().includes('Esta conversación no tiene hilo'))
+  assert.deepEqual(view.all('.paused'), [])
   await view.press('button', 'Seguir el hilo')
-  assert.ok(view.text().includes('El hilo aparece aquí con la respuesta a tu próximo mensaje.'))
+  assert.ok(view.text().includes('Aparece aquí con la respuesta a tu próximo mensaje.'))
 
   const two: Chat = { ...chat, id: 'roto', title: 'Segundo chat', thread: '- **Objetivo:** dos' }
   view.post('view.changed', seeing(chat, two))
@@ -42,6 +43,9 @@ test('activa el hilo, deja elegir entre chats y avisa si algo falla', async () =
   assert.deepEqual(view.texts('[aria-pressed=true]'), ['Segundo chat'])
   await view.press('button', 'Pausar el hilo')
   assert.ok(view.texts('.notice')[0]?.includes('sin permiso'))
+
+  view.post('view.changed', seeing({ ...chat, followed: false }))
+  assert.deepEqual(view.texts('.paused'), ['Reanudar el hilo'])
 
   view.post('view.changed', seeing())
   assert.ok(view.text().includes('Sin conversación que seguir'))

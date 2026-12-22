@@ -23,7 +23,7 @@ function register(id: string, session: string, at: number): void {
 
 const agent = (sessionId: string | null) => ({
   terminalId: null,
-  title: null,
+  title: sessionId === 's2' ? 'Nombre de la pestaña' : null,
   agent: 'claude',
   state: 'done',
   stateStartedAt: 0,
@@ -50,6 +50,7 @@ test('muestra solo los chats del espacio a la vista, el más reciente primero', 
     const view = await worker.request('view.get')
     assert.equal(view.space, 'Espacio')
     assert.deepEqual(view.chats.map(({ id }) => id), ['nuevo', 'viejo'])
+    assert.deepEqual(view.chats.map(({ title }) => title), ['Nombre de la pestaña', 'Título viejo'])
     assert.deepEqual(worker.host.callsOf('agents.list')[0], { workspaceId: 'e1' })
     assert.deepEqual(worker.refusals, [])
   } finally {
