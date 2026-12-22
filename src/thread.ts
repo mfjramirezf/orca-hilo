@@ -1,5 +1,8 @@
 // Del Markdown que escribe Claude (formato en `~/.claude/hooks/hilo-chat.mjs`) a las partes que
 // dibuja el panel.
+/** `open`: una pregunta o un problema sin resolver; Claude lo marca con «[?]». */
+export type Step = { text: string; open: boolean }
+
 export type Thread = {
   goal: string | null
   now: string | null
@@ -9,7 +12,7 @@ export type Thread = {
   blocked: boolean
   parked: string[]
   /** Del más antiguo al más reciente. */
-  steps: string[]
+  steps: Step[]
 }
 
 const plain = (text: string) => text.replace(/\*\*|`/g, '').trim()
@@ -27,7 +30,10 @@ export function stepLines(markdown: string): string[] {
 /** null si el texto no tiene el formato del hilo: el panel lo muestra entonces tal cual. */
 export function parseThread(markdown: string): Thread | null {
   const lines = markdown.split(/\r?\n/)
-  const steps = stepLines(markdown).map(plain)
+  const steps = stepLines(markdown).map((line) => ({
+    text: plain(line.replace(/^\[\?\]\s*/, '')),
+    open: line.startsWith('[?]')
+  }))
   const goal = field(markdown, 'Objetivo')
   if (goal === null && steps.length === 0) return null
   const parkedAt = lines.findIndex((line) => /^\*\*Aparcado\*\*/.test(line))

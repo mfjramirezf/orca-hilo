@@ -141,7 +141,10 @@ test('las partes del hilo se separan; "nada" no es una tarea', () => {
     yours: null,
     blocked: false,
     parked: ['Medir el gasto'],
-    steps: ['Primer paso.', 'Segundo paso.']
+    steps: [
+      { text: 'Primer paso.', open: false },
+      { text: 'Segundo paso.', open: false }
+    ]
   })
   assert.deepEqual(parseThread(WRITTEN.replaceAll('\n', '\r\n')), parseThread(WRITTEN))
   assert.equal(parseThread('Un texto suelto'), null)
@@ -209,6 +212,18 @@ test('el panel dice hace cuánto fue cada paso, si lo sabe', async () => {
   const chat = { id: 'a', title: 'x', followed: true, thread: WRITTEN, answered: false, stepTimes: [null, at] }
   const view = await mount(panel, { host: mockHost({ requests: { 'view.get': (): View => ({ space: 'E', chats: [chat] }) } }) })
   assert.deepEqual(view.findAll({ type: 'RelativeTime' }).map((node) => node.props.at), [at])
+  assert.deepEqual([...view.errors, ...view.warnings], [])
+  await view.unmount()
+})
+
+test('lo que sigue abierto va en amarillo y sin su marca; lo resuelto, en verde', async () => {
+  const thread = WRITTEN.replace('2. Segundo', '2. [?] Segundo')
+  assert.deepEqual(parseThread(thread)?.steps[1], { text: 'Segundo paso.', open: true })
+  const chat = { id: 'a', title: 'x', followed: true, thread, answered: false, stepTimes: [] }
+  const view = await mount(panel, { host: mockHost({ requests: { 'view.get': (): View => ({ space: 'E', chats: [chat] }) } }) })
+  const dots = view.findAll({ type: 'Box' }).filter((node) => node.props.radius === 'full')
+  assert.deepEqual(dots.map((node) => node.props.border), ['warning', 'success'])
+  assert.ok(view.find({ text: 'Segundo paso.' }))
   assert.deepEqual([...view.errors, ...view.warnings], [])
   await view.unmount()
 })

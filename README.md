@@ -10,6 +10,8 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
   un botón por cada uno para elegir otro.
 - Arriba queda fijo de qué se trata (objetivo, en qué va, qué toca y lo aparcado); al medio, con
   scroll, el hilo como línea de tiempo con lo más reciente primero; al pie, fijo, el botón de pausa.
+- El punto de cada paso es verde si es una respuesta o algo resuelto, y amarillo si es una pregunta o
+  un problema que sigue abierto. Al resolverse, Claude reescribe ese paso y el punto pasa a verde.
 - A la derecha de cada paso dice hace cuánto fue. La hora la anotan el hook y el plugin a partir de
   cuándo se escribió el archivo; Claude no la escribe, así que no gasta tokens. Si el hilo se escribió
   entero de una vez, los pasos anteriores al último no llevan hora.

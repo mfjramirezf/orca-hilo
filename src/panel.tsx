@@ -22,7 +22,7 @@ import {
   type PanelContext
 } from 'orca'
 import type { Chat, View } from './protocol'
-import { parseThread, type Thread } from './thread'
+import { parseThread, type Step, type Thread } from './thread'
 
 /** Lo último que respondió el worker; null hasta la primera respuesta. */
 const view = atom<View | null>(null)
@@ -116,13 +116,14 @@ function Summary({ thread, answered }: { thread: Thread; answered: boolean }) {
   )
 }
 
-/** Lo más reciente va arriba: un panel de Orca no puede abrir su scroll al final. */
-function Timeline({ steps, times }: { steps: string[]; times: Chat['stepTimes'] }) {
+/** Amarillo, lo que sigue abierto; verde, lo resuelto. Lo más reciente va arriba: un panel de Orca no puede abrir su scroll al final. */
+function Timeline({ steps, times }: { steps: Step[]; times: Chat['stepTimes'] }) {
   return (
     <Box>
       {[...steps].reverse().map((step, index) => {
         const latest = index === 0
         const oldest = index === steps.length - 1
+        const tone = step.open ? 'warning' : 'success'
         const at = times[steps.length - 1 - index] ?? null
         return (
           <Box key={steps.length - index} direction="row" gap="sm" align="stretch">
@@ -133,14 +134,14 @@ function Timeline({ steps, times }: { steps: string[]; times: Chat['stepTimes'] 
                 height={8}
                 shrink={false}
                 radius="full"
-                background={latest ? 'success' : 'none'}
-                border="success"
+                background={latest ? tone : 'none'}
+                border={tone}
               />
               {oldest ? null : <Box width={1} grow border="neutral" />}
             </Box>
             <Box grow minWidth={0}>
               <Text size="xs" muted={!latest}>
-                {step}
+                {step.text}
               </Text>
               {oldest ? null : <Box height={12} shrink={false} />}
             </Box>
