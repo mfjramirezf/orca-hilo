@@ -38,10 +38,6 @@ del chat en Orca, porque el de Claude cambia al reanudar.
 - `workspace:read`: saber qué espacio está a la vista.
 - `agent:read`: saber qué chats hay en ese espacio.
 
-## Créditos
-
-Las formas de los íconos de `assets/` vienen de [Lucide](https://lucide.dev) (licencia ISC).
-
 ## Desarrollo
 
 `orca plugin test .` y `orca plugin validate .`. Tras un cambio, volver a instalar con

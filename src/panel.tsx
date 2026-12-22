@@ -7,7 +7,8 @@ import {
   Button,
   Callout,
   EmptyState,
-  Image,
+  List,
+  ListItem,
   Markdown,
   plugin,
   read,
@@ -16,6 +17,7 @@ import {
   Spinner,
   Stack,
   Text,
+  type IconName,
   type PanelContext
 } from 'orca'
 import type { Chat, View } from './protocol'
@@ -61,9 +63,8 @@ function Choices({ chats, current }: { chats: Chat[]; current: Chat }) {
   )
 }
 
-/** Los íconos son archivos propios porque los de Orca no admiten color fuera de un botón. */
 type FactProps = {
-  icon: 'objetivo' | 'vamos-en' | 'te-toca' | 'te-toca-ya' | 'aparcado'
+  icon: IconName
   label: string
   lines: string[]
   urgent?: boolean
@@ -72,11 +73,8 @@ type FactProps = {
 
 function Fact({ icon, label, lines, urgent, bullets }: FactProps) {
   return (
-    <Box direction="row" gap="sm" align="start">
-      <Box width={16} shrink={false}>
-        <Image src={`assets/${icon}.png`} alt="" size="xs" />
-      </Box>
-      <Box grow minWidth={0}>
+    <ListItem icon={icon}>
+      <Stack gap="none">
         <Text size="xs" weight="medium" muted={!urgent} tone={urgent ? 'warning' : undefined}>
           {label}
         </Text>
@@ -92,8 +90,8 @@ function Fact({ icon, label, lines, urgent, bullets }: FactProps) {
             </Box>
           </Box>
         ))}
-      </Box>
-    </Box>
+      </Stack>
+    </ListItem>
   )
 }
 
@@ -101,19 +99,19 @@ function Fact({ icon, label, lines, urgent, bullets }: FactProps) {
 function Summary({ thread, answered }: { thread: Thread; answered: boolean }) {
   const urgent = thread.blocked && !answered
   return (
-    <Box gap="sm">
-      {thread.goal ? <Fact icon="objetivo" label="Objetivo" lines={[thread.goal]} /> : null}
-      {thread.now ? <Fact icon="vamos-en" label="Vamos en" lines={[thread.now]} /> : null}
+    <List>
+      {thread.goal ? <Fact icon="flag" label="Objetivo" lines={[thread.goal]} /> : null}
+      {thread.now ? <Fact icon="play" label="Vamos en" lines={[thread.now]} /> : null}
       {thread.yours ? (
         <Fact
-          icon={urgent ? 'te-toca-ya' : 'te-toca'}
+          icon="bell"
           label={urgent ? 'Te toca ya' : 'Te toca'}
           lines={[thread.yours]}
           urgent={urgent}
         />
       ) : null}
-      {thread.parked.length > 0 ? <Fact icon="aparcado" label="Aparcado" lines={thread.parked} bullets /> : null}
-    </Box>
+      {thread.parked.length > 0 ? <Fact icon="package" label="Aparcado" lines={thread.parked} bullets /> : null}
+    </List>
   )
 }
 
@@ -127,15 +125,9 @@ function Timeline({ steps }: { steps: string[] }) {
         return (
           <Box key={steps.length - index} direction="row" gap="sm" align="stretch">
             <Box width={10} shrink={false} align="center">
-              <Box height={4} shrink={false} />
-              <Box
-                width={8}
-                height={8}
-                shrink={false}
-                radius="full"
-                background={latest ? 'accent' : 'none'}
-                border="accent"
-              />
+              <Text size="xs" tone="success">
+                {latest ? '●' : '○'}
+              </Text>
               {oldest ? null : <Box width={1} grow border="neutral" />}
             </Box>
             <Box grow minWidth={0}>

@@ -182,9 +182,7 @@ test('"Te toca" va en amarillo solo si el trabajo está detenido y sin responder
   const asking = (label: string) => WRITTEN.replace('**Te toca:** nada', `**${label}:** elegir el color`)
   const requests = { 'view.get': (): View => ({ space: 'E', chats: [{ ...chat, thread: asking('Te toca ya') }] }) }
   const view = await mount(panel, { host: mockHost({ requests }) })
-  const icons = () => view.findAll({ type: 'Image' }).map((node) => node.props.src)
   assert.equal(view.find({ text: 'Te toca ya' })?.props.tone, 'warning')
-  assert.ok(icons().includes('assets/te-toca-ya.png'))
   for (const calm of [
     { ...chat, thread: asking('Te toca ya'), answered: true },
     { ...chat, thread: asking('Te toca') }
@@ -192,7 +190,6 @@ test('"Te toca" va en amarillo solo si el trabajo está detenido y sin responder
     await view.post('view.changed', { space: 'E', chats: [calm] })
     assert.ok(view.find({ text: 'elegir el color' }))
     assert.notEqual(view.find({ text: 'Te toca' })?.props.tone, 'warning')
-    assert.ok(icons().includes('assets/te-toca.png'))
   }
   assert.deepEqual([...view.errors, ...view.warnings], [])
   await view.unmount()
