@@ -23,7 +23,8 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
 - Una conversación sin hilo muestra una silueta de la línea de tiempo. Si no se sigue sola, el botón
   **Seguir el hilo** la activa.
 - **Pausar el hilo** detiene las actualizaciones y conserva el hilo escrito.
-- El hilo tiene un tope de 10 pasos de una línea. Si se pasa, se le avisa a Claude en el siguiente
+- El hilo tiene un tope de 15 pasos de una línea. Si no caben a lo alto, se juntan hasta un mínimo antes de
+  que aparezca el scroll. Si se pasa, se le avisa a Claude en el siguiente
   mensaje para que lo recorte.
 - Tras una compactación, o al reanudar el chat, Claude recibe el hilo de vuelta.
 - Mostrar el panel no gasta tokens; escribir el hilo sí, porque cada cambio es un paso de Claude.

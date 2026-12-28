@@ -28,6 +28,13 @@ function summary(thread: Thread, answered: boolean): HTMLElement {
   )
 }
 
+/** La separación entre dos pasos es un elemento porque se encoge cuando no caben todos. */
+function gap(): HTMLElement {
+  const node = el('li', 'gap')
+  node.setAttribute('aria-hidden', 'true')
+  return node
+}
+
 /** Amarillo, lo que sigue abierto; verde, lo resuelto. Lo más reciente va arriba. */
 function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
   const rows = steps.map((step, index) => {
@@ -44,7 +51,7 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
       at === null ? null : timeSince(at)
     )
   })
-  const list = el('ol', 'steps scroll', ...rows.reverse())
+  const list = el('ol', 'steps scroll', ...rows.reverse().flatMap((row, index) => (index === 0 ? [row] : [gap(), row])))
   list.setAttribute('reversed', '')
   list.setAttribute('aria-label', 'Pasos, del más reciente al más antiguo')
   list.tabIndex = 0

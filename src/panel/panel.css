@@ -75,23 +75,30 @@ header {
   color: var(--text);
 }
 
+/* Si los pasos no caben, primero se juntan; el scroll aparece cuando ya no pueden más. */
 .steps {
+  display: flex;
+  flex-direction: column;
   padding: 0 var(--edge) 12px;
 }
 
 .step {
   position: relative;
   display: grid;
+  flex: none;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   column-gap: 10px;
-  padding-bottom: 12px;
   color: var(--muted);
   font-size: 11px;
   line-height: 15px;
 }
 
-.step:last-child {
-  padding-bottom: 0;
+.gap {
+  flex: 0 1 12px;
+  width: 1px;
+  min-height: 4px;
+  margin-left: 3.5px;
+  background: var(--line);
 }
 
 .step .dot {
@@ -102,7 +109,7 @@ header {
 .step:not(:last-child)::before {
   position: absolute;
   top: 14px;
-  bottom: -1px;
+  bottom: 0;
   left: 3.5px;
   width: 1px;
   background: var(--line);
