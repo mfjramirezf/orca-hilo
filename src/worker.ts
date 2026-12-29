@@ -5,41 +5,63 @@ import { chatsOf, setFollowed } from './threads'
 /** Cada cuánto se busca un hilo recién escrito, una vez que el panel se ha abierto. */
 export const POLL_MS = 5_000
 
+type Context = { workspaceId?: string; displayName: string } | null
+
 let watcher: ReturnType<typeof setInterval> | undefined
 
 export default function activate(orca: OrcaWorkerApi): void {
   let posted = ''
   let latest = 0
+  /** El espacio que muestra el panel. */
+  let shown: string | null = null
+  /** Las sesiones de cada espacio ya visto, para mostrar su hilo sin esperar a Orca al volver. */
+  const visited = new Map<string, Map<string, string | null>>()
 
-  const readView = async (): Promise<View> => {
-    const context = await orca.host.call('workspace.readContext')
-    if (!context?.workspaceId) return { space: null, chats: [] }
-    const { agents } = await orca.host.call('agents.list', { workspaceId: context.workspaceId })
-    const sessions = new Map(
-      agents.flatMap(({ sessionId, title }) => (sessionId ? [[sessionId, title] as const] : []))
-    )
-    return { space: context.displayName, chats: chatsOf(sessions) }
-  }
-
-  const refresh = async (): Promise<View> => {
-    const turn = ++latest
-    const view = await readView()
-    // Al cambiar rápido de espacio, una lectura vieja puede terminar después de la nueva.
-    if (turn !== latest) return view
+  const post = (view: View) => {
     const signature = JSON.stringify(view)
     if (signature !== posted) orca.panels.post('view.changed', view)
     posted = signature
+  }
+
+  /** Al cambiar de espacio, el hilo anterior se retira de inmediato: Orca puede tardar en responder. */
+  const leavePrevious = (id: string | null, space: string | null) => {
+    if (id === shown) return
+    shown = id
+    const sessions = id === null ? undefined : visited.get(id)
+    if (sessions) return post({ space, chats: chatsOf(sessions) })
+    posted = ''
+    orca.panels.post('view.loading', null)
+  }
+
+  /** `known`: el contexto que trae el aviso de Orca, para no volver a pedirlo. */
+  const refresh = async (known?: Context): Promise<View> => {
+    const turn = ++latest
+    const context = known?.workspaceId ? known : await orca.host.call('workspace.readContext')
+    const id = context?.workspaceId ?? null
+    const space = id === null ? null : (context?.displayName ?? null)
+    if (turn === latest) leavePrevious(id, space)
+    let view: View = { space, chats: [] }
+    if (id !== null) {
+      const { agents } = await orca.host.call('agents.list', { workspaceId: id })
+      const sessions = new Map(
+        agents.flatMap(({ sessionId, title }) => (sessionId ? [[sessionId, title] as const] : []))
+      )
+      visited.set(id, sessions)
+      view = { space, chats: chatsOf(sessions) }
+    }
+    // Al cambiar rápido de espacio, una lectura vieja puede terminar después de la nueva.
+    if (turn === latest) post(view)
     return view
   }
-  const refreshQuietly = () => {
-    refresh().catch((error: unknown) => orca.log(`No se pudo leer el hilo: ${String(error)}`))
+  const refreshQuietly = (known?: Context) => {
+    refresh(known).catch((error: unknown) => orca.log(`No se pudo leer el hilo: ${String(error)}`))
   }
 
   orca.panels.handle('view.get', () => {
     if (watcher === undefined) {
-      watcher = setInterval(refreshQuietly, POLL_MS)
+      watcher = setInterval(() => refreshQuietly(), POLL_MS)
       watcher.unref()
-      orca.events.on('workspace.changed', refreshQuietly)
+      orca.events.on('workspace.changed', ({ context }) => refreshQuietly(context))
     }
     return refresh()
   })

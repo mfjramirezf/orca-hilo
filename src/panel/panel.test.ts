@@ -53,6 +53,17 @@ test('activa el hilo, deja elegir entre chats y avisa si algo falla', async () =
   view.unmount()
 })
 
+test('al pasar a un espacio sin leer vuelve la silueta de carga', async () => {
+  const view = await mountPanel(start, { 'view.get': () => seeing(chat) }, '<main class="skeleton">silueta</main>')
+  assert.deepEqual(view.all('.skeleton'), [])
+  view.post('view.loading', null)
+  assert.equal(view.text(), 'silueta')
+  view.post('view.changed', seeing(chat))
+  assert.deepEqual(view.all('.skeleton'), [])
+  assert.ok(view.text().includes('no perder el hilo'))
+  view.unmount()
+})
+
 test('lo último va arriba; el último paso y lo abierto se destacan', async () => {
   const at = Date.now() - 3 * 3_600_000
   const view = await mounting({ ...chat, stepTimes: [null, at, at] })

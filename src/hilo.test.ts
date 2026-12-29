@@ -90,6 +90,48 @@ test('un chat del usuario se sigue solo, y pausarlo manda', async () => {
   }
 })
 
+test('al cambiar de espacio retira el hilo anterior sin esperar a Orca', async () => {
+  register('a', 's1', 1)
+  register('b', 's2', 2)
+  let answer = () => {}
+  let slow = false
+  const context = (workspaceId: string) => ({ workspaceId, branch: '', displayName: workspaceId, terminals: [] })
+  const worker = await mountWorker(main, {
+    host: mockHost({
+      results: {
+        'workspace.readContext': context('e1'),
+        'agents.list': async ({ workspaceId }: { workspaceId: string }) => {
+          if (slow) await new Promise<void>((resolve) => (answer = resolve))
+          return { agents: [agent(workspaceId === 'e1' ? 's1' : 's2')] }
+        }
+      }
+    })
+  })
+  const last = () => {
+    const { event, payload } = worker.posts.at(-1) as { event: string; payload: { chats: { id: string }[] } | null }
+    return [event, payload?.chats.map(({ id }) => id)]
+  }
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
+  try {
+    await worker.request('view.get')
+    slow = true
+    void worker.emit('workspace.changed', { context: context('e2') })
+    await tick()
+    assert.deepEqual(last(), ['view.loading', undefined])
+    answer()
+    await tick()
+    assert.deepEqual(last(), ['view.changed', ['b']])
+    // El primero ya se conoce: su hilo aparece antes de que Orca responda.
+    void worker.emit('workspace.changed', { context: context('e1') })
+    await tick()
+    assert.deepEqual(last(), ['view.changed', ['a']])
+    answer()
+    await tick()
+  } finally {
+    await worker.deactivate()
+  }
+})
+
 test('sin ningún chat registrado, la lista queda vacía', async () => {
   const worker = await workerIn(['s1'])
   try {
@@ -132,7 +174,10 @@ test('las partes del hilo se separan; "nada" no es una tarea', () => {
   })
   assert.deepEqual(parseThread(WRITTEN.replaceAll('\n', '\r\n')), parseThread(WRITTEN))
   assert.equal(parseThread('Un texto suelto'), null)
-  assert.deepEqual(parseThread(WRITTEN.replace('2. Segundo', '2. [?] Segundo'))?.steps[1], { text: 'Segundo paso.', open: true })
+  for (const marked of ['[?] Segundo paso.', 'Segundo paso. [?]', 'Segundo paso [?].']) {
+    const steps = parseThread(WRITTEN.replace('2. Segundo paso.', `2. ${marked}`))?.steps
+    assert.deepEqual(steps?.[1], { text: 'Segundo paso.', open: true })
+  }
 })
 
 test('un mensaje posterior al hilo cuenta como respuesta', async () => {

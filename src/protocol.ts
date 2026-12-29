@@ -34,5 +34,7 @@ declare module 'orca' {
   interface PluginPanelEvents {
     /** Cambió el espacio a la vista, sus chats o un hilo. */
     'view.changed': View
+    /** Se pasó a otro espacio y su hilo aún no llega: el que está a la vista ya no corresponde. */
+    'view.loading': null
   }
 }

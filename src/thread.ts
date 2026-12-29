@@ -1,6 +1,6 @@
 // Del Markdown que escribe Claude (formato en `~/.claude/hooks/hilo-chat.mjs`) a las partes que
 // dibuja el panel.
-/** `open`: una pregunta o un problema sin resolver; Claude lo marca con «[?]». */
+/** `open`: una pregunta o un problema sin resolver; Claude lo marca con «[?]», a veces al final. */
 export type Step = { text: string; open: boolean }
 
 export type Thread = {
@@ -31,8 +31,8 @@ export function stepLines(markdown: string): string[] {
 export function parseThread(markdown: string): Thread | null {
   const lines = markdown.split(/\r?\n/)
   const steps = stepLines(markdown).map((line) => ({
-    text: plain(line.replace(/^\[\?\]\s*/, '')),
-    open: line.startsWith('[?]')
+    text: plain(line.replace(/\s*\[\?\]/g, '')),
+    open: line.includes('[?]')
   }))
   const goal = field(markdown, 'Objetivo')
   if (goal === null && steps.length === 0) return null

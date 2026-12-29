@@ -95,6 +95,8 @@ function blank(followed: boolean, toggle: HTMLElement): HTMLElement {
 }
 
 export function start(bridge: Bridge): () => void {
+  /** La silueta de index.html, que vuelve cada vez que se pasa a un espacio sin leer. */
+  const skeleton = document.querySelector<HTMLElement>('.skeleton')
   let view: View | null = null
   let failure: string | null = null
   /** El chat elegido a mano; si no está en el espacio a la vista, se muestra el más reciente. */
@@ -170,11 +172,18 @@ export function start(bridge: Bridge): () => void {
     redraw(notice, chats.length > 1 ? choices(chats, current) : null, ...conversation(current))
   }
 
-  const subscription = bridge.on('view.changed', show)
+  const subscriptions = [
+    bridge.on('view.changed', show),
+    bridge.on('view.loading', () => {
+      view = null
+      failure = null
+      redraw(skeleton)
+    })
+  ]
   bridge.request('view.get').then(show).catch(fail)
   const clock = setInterval(refreshTimes, 1_000)
   return () => {
     clearInterval(clock)
-    subscription.dispose()
+    for (const subscription of subscriptions) subscription.dispose()
   }
 }
