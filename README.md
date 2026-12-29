@@ -81,6 +81,9 @@ Un aviso de Orca (como el de cambio de espacio) solo llega si está declarado en
 `orca-plugin.json`. Si falta, no hay error a la vista: el panel sigue funcionando con su revisión cada
 5 segundos, pero lento.
 
+En las pruebas, el Orca simulado puede llamar dos veces a la misma función: si una prueba retiene respuestas,
+hay que soltarlas todas o se queda colgada sin decir por qué.
+
 Antes de dar por bueno un cambio, medir en Orca, con la versión instalada, cuánto tarda en abrir el
 panel y en cambiar de chat. Las pruebas y las capturas no detectan esas demoras.
 
