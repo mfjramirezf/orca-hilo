@@ -1,11 +1,19 @@
 # Changelog
 
 Versions before 0.10.0 were personal builds, renumbered here from their original 1.x and 2.x. Dates and changes are
-the real ones. They needed a hand-installed hook, so only 0.10.0 and later are published.
+the real ones. They needed a hand-installed hook, so only 0.10.1 and later are published.
 
-## 0.10.0 — 2026-12-29
+## 0.10.1 — 2026-12-29
 
 First public version (beta).
+
+- The panel reads the thread even if Claude varies the format a little, and shows the original text rather than hide a part.
+- "Waiting for you" comes back if the work is still stopped after your message.
+- One damaged record no longer leaves the panel without threads.
+- A very long thread keeps its latest steps when the chat is resumed.
+- Uninstalling removes only what Hilo put there.
+
+## 0.10.0 — 2026-12-29
 
 - Works on its own: **Connect with Claude** adds what Claude needs, and uninstalling removes it.
 - Panel in the 11 languages of Orca; the thread is written in the language of the conversation.

@@ -27,10 +27,10 @@ const LABELS = {
 const plain = (text: string) => text.replace(/\*\*|`/g, '').trim()
 
 function field(markdown: string, label: keyof typeof LABELS): string | null {
-  const value = markdown.match(new RegExp(`^- \\*\\*(?:${LABELS[label]}):\\*\\*[ \\t]*(\\S.*)$`, 'im'))?.[1]
+  const value = markdown.match(new RegExp(`^[-*] +\\*{0,2}(?:${LABELS[label]})\\*{0,2} ?[:：] ?\\*{0,2}[ \\t]*([^\\s*].*)$`, 'im'))?.[1]
   if (!value) return null
   const text = plain(value)
-  return /^(nada|nothing|none|-|—)\.?$/i.test(text) ? null : text
+  return text === '' || /^(nada|nothing|none|-|—)\.?$/i.test(text) ? null : text
 }
 
 /** El objetivo que declara un hilo, para nombrar el chat. */
@@ -40,7 +40,17 @@ export function goalOf(markdown: string | null): string | null {
 
 /** Los pasos tal como están escritos, del más antiguo al más reciente. */
 export function stepLines(markdown: string): string[] {
-  return markdown.split(/\r?\n/).flatMap((line) => line.match(/^\d+\. +(.+)$/)?.[1] ?? [])
+  return markdown.split(/\r?\n/).flatMap((line) => line.match(/^\d+[.)] +(.+)$/)?.[1] ?? [])
+}
+
+/** Arriba del primer título solo van las partes fijas: otra etiqueta es una que no se sabría mostrar. */
+function hasUnknownLabel(lines: string[]): boolean {
+  const known = new RegExp(`^(?:${Object.values(LABELS).join('|')})$`, 'i')
+  const end = lines.findIndex((line) => /^(\*\*|#|\d+[.)] )/.test(line))
+  return lines.slice(0, end < 0 ? undefined : end).some((line) => {
+    const label = line.match(/^[-*] +\*\*([^*:：]+)(?:\*\*)? ?[:：]/)?.[1]
+    return label !== undefined && !known.test(label.trim())
+  })
 }
 
 /** null si el texto no tiene el formato del hilo: el panel lo muestra entonces tal cual. */
@@ -52,7 +62,7 @@ export function parseThread(markdown: string): Thread | null {
   }))
   // Sin objetivo legible (por ejemplo, etiquetas traducidas) se perderían partes sin que nadie lo note.
   const goal = field(markdown, 'goal')
-  if (goal === null) return null
+  if (goal === null || hasUnknownLabel(lines)) return null
   const parkedTitle = new RegExp(`^\\*\\*(?:${LABELS.parked})\\*\\*`, 'i')
   const parkedAt = lines.findIndex((line) => parkedTitle.test(line))
   const parked = parkedAt < 0 ? [] : lines.slice(parkedAt).flatMap((line) => line.match(/^- +(.+)$/)?.[1] ?? [])

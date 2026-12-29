@@ -51,12 +51,16 @@ function readOrNull(path) {
   }
 }
 
+/** Lo que identifica a esta pieza en su manifiesto. */
+const HOMEPAGE = 'https://github.com/mfjramirezf/orca-hilo'
+
 /** Si el plugin se desinstaló, esta copia se borra sola: Orca no avisa al desinstalar. */
 function removeItself() {
   // La ruta con que Claude lo llamó: `import.meta.url` ya viene con los enlaces resueltos.
   const folder = dirname(dirname(process.argv[1]))
   // Con un enlace de por medio, borrar aquí borraría en otra parte.
   if (['.', '.claude-plugin', 'hooks'].some((part) => lstatSync(join(folder, part)).isSymbolicLink())) return
+  if (JSON.parse(readFileSync(join(folder, '.claude-plugin', 'plugin.json'), 'utf8')).homepage !== HOMEPAGE) return // no es la nuestra
   for (const file of ['.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/hook.mjs']) {
     rmSync(join(folder, file), { force: true })
   }
@@ -122,7 +126,7 @@ function datedSteps(id, before) {
   const path = join(root, 'hilos', `${id}.md`)
   const thread = readOrNull(path)
   if (thread === null) return before
-  const steps = thread.split(/\r?\n/).flatMap((line) => line.match(/^\d+\. +(.+)$/)?.[1] ?? [])
+  const steps = thread.split(/\r?\n/).flatMap((line) => line.match(/^\d+[.)] +(.+)$/)?.[1] ?? [])
   if (steps.length === 0) return before // a medio reescribir: no se pierden las horas
   const written = Math.round(statSync(path).mtimeMs)
   const fresh = !steps.some((step) => Object.hasOwn(before, step))
@@ -146,10 +150,20 @@ function save(path, chat) {
   }
 }
 
+/** Lo ya anotado del chat; un registro dañado se empieza de nuevo. */
+function recordOf(path) {
+  try {
+    return JSON.parse(readOrNull(path) ?? '{}')
+  } catch (error) {
+    if (error instanceof SyntaxError) return {}
+    throw error
+  }
+}
+
 /** Anota qué sesión de Claude corresponde a este chat, para que el plugin lo ubique en su espacio. */
 function register(id, input) {
   const path = join(root, 'chats', `${id}.json`)
-  const before = JSON.parse(readOrNull(path) ?? '{}')
+  const before = recordOf(path)
   const written = typeof input.prompt === 'string' && !AUTOMATIC.test(input.prompt)
   const opening = written ? input.prompt.replace(/\s+/g, ' ').trim().slice(0, 60) : ''
   const bot = /[\\/]\.orca[\\/]bots[\\/]/.test(input.cwd ?? '')
@@ -175,7 +189,7 @@ function register(id, input) {
 /** Lo que se pasó del tope, en palabras; vacío si el hilo está dentro. */
 function excess(thread) {
   const lines = thread.split(/\r?\n/)
-  const steps = lines.filter((line) => /^\d+\. /.test(line)).length
+  const steps = lines.filter((line) => /^\d+[.)] /.test(line)).length
   const long = lines.filter((line) => line.length > MAX_LINE).length
   return [
     steps > MAX_STEPS ? `it has ${steps} steps and the limit is ${MAX_STEPS}` : '',
@@ -184,6 +198,9 @@ function excess(thread) {
     .filter(Boolean)
     .join(' and ')
 }
+
+/** Un hilo pasado de largo pierde el medio: el objetivo está al comienzo y lo último, al final. */
+const shortened = (thread) => (thread.length > 6000 ? `${thread.slice(0, 2000)}\n…\n${thread.slice(-4000)}` : thread)
 
 // Redactado como afirmación y no como orden: las órdenes inyectadas disparan las defensas
 // anti-inyección de Claude y acaban mostrándose al usuario.
@@ -198,6 +215,10 @@ function instruction(path, thread, asked) {
       : 'It is updated only when something changes the course (a decision, something finished, something discarded, a finding), in a single write at the end of the work; other messages leave it alone.',
     'The labels are always these English words, because the panel reads them; everything after them is in the language of the conversation, in plain product language, without file or function names. Its content is exactly: bullets that get rewritten, "- **goal:** …", "- **now:** …" (where things stand) and, only if something is expected from the user, "- **yours:** …" (the label becomes "- **blocked:** …" only if the work is stopped until they answer, not for trying something, giving an opinion or deciding without hurry); the title "**thread**" with numbered steps "1. …", one line of about 12 words each, newest last (a question or problem still open carries the mark "[?]": "3. [?] …"; once settled, that same step is rewritten with the outcome and without the mark); and, if there are postponed topics, the title "**parked**" with up to 4 one-line bullets.',
     `The limit is ${MAX_STEPS} steps: past it, the oldest ones are merged into one. If the conversation changed topic, the thread starts over.`,
+    // El panel da por respondida la espera con cualquier mensaje; reescribirla la vuelve a mostrar.
+    thread !== null && /^[-*] +\*\*(blocked|Te toca ya)\b/im.test(thread)
+      ? 'It is marked as blocked: this reply rewrites that line, removing it if the user has answered or writing it again if the work is still stopped.'
+      : '',
     over ? `Right now ${over}: it is trimmed in this reply.` : '',
     'The reply does not mention the thread.'
   ]
@@ -224,7 +245,7 @@ function main() {
       hookSpecificOutput: {
         hookEventName: input.hook_event_name,
         additionalContext: starting
-          ? `Thread of this conversation so far (file ${path}):\n\n${thread.slice(0, 6000)}`
+          ? `Thread of this conversation so far (file ${path}):\n\n${shortened(thread)}`
           : instruction(path, thread, chosen[id] === true)
       }
     })

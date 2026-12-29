@@ -27,13 +27,15 @@ Necesita [Node.js](https://nodejs.org) 18 o posterior, y funciona con los chats 
 ## Qué hace en tu equipo
 
 Los plugins de Orca no pueden hablarle a Claude, así que **Conectar con Claude** agrega un pequeño plugin de Claude
-Code en `~/.claude/skills/orca-hilo`. No toca tus ajustes de Claude. Ese plugin le cuenta a Claude, en cada mensaje
+Code en `~/.claude/skills/orca-hilo`. No toca tus ajustes de Claude. Hilo administra esa
+carpeta: lo que edites ahí se sobrescribe. Ese plugin le cuenta a Claude, en cada mensaje
 de un chat de Orca, que sigues el hilo y en qué archivo llevarlo.
 
 - **Datos**: todo queda en `~/.hilo-chat`, en tu equipo: los hilos, los primeros 60 caracteres del primer mensaje de
-  cada chat (para nombrarlo) y fechas. Hilo no envía nada a ninguna parte; Claude lee y escribe el hilo como parte de tu chat.
-- **Tokens**: mostrar el panel no gasta. Escribir el hilo es un paso más de Claude cuando algo cambia el rumbo; en
-  nuestro uso, en una semana, esos pasos fueron el 2,4 % del total.
+  cada chat (para nombrarlo), los pasos vistos y sus fechas. Hilo no envía nada a ninguna parte; Claude lee y escribe el hilo como parte de tu chat.
+- **Tokens**: mostrar el panel no gasta. En un chat que sigues, cada mensaje lleva una nota de unos 1.500 caracteres
+  para Claude, y escribir el hilo es un paso más de Claude cuando algo cambia el rumbo; en
+  nuestro uso, en una semana, escribirlo fue el 2,4 % del total.
 - **Accesos**: `workspace:read` para saber qué espacio está a la vista y `agent:read` para saber qué chats tiene.
 
 ## Quitar
