@@ -5,7 +5,7 @@ your Claude chat in view, so you can come back after an hour or a week and know 
 
 [Español](README.es.md)
 
-> **Beta.** It works and is used daily, but it is young. [Report anything odd](https://github.com/mfjramirezf/orca-hilo/issues).
+> **Beta.** It works and is used daily, but it is young. [Report a problem](https://github.com/mfjramirezf/orca-hilo/issues/new?template=problem.yml).
 
 ![Hilo beside a chat](media/cover.png)
 

@@ -5,7 +5,7 @@ volver después de una hora o una semana y saber dónde ibas.
 
 [English](README.md)
 
-> **Beta.** Funciona y se usa a diario, pero es nuevo. [Cuéntanos si ves algo raro](https://github.com/mfjramirezf/orca-hilo/issues).
+> **Beta.** Funciona y se usa a diario, pero es nuevo. [Reporta un problema](https://github.com/mfjramirezf/orca-hilo/issues/new?template=problem.yml).
 
 ![Hilo junto a un chat](media/cover.png)
 

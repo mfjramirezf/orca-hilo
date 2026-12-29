@@ -240,3 +240,10 @@ test('la hora de cada paso sale de lo anotado y ninguno es posterior al siguient
   assert.deepEqual(stepTimes(thread('a y b', 'c', 'd'), { a: 10, b: 20, c: 30 }, 90), [30, 30, 90])
 })
 
+test('el formulario para reportar un problema propone la versión actual', () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const { version } = JSON.parse(read('orca-plugin.json'))
+  const form = read('.github/ISSUE_TEMPLATE/problem.yml')
+  assert.ok(form.includes(`The latest is ${version}.`))
+  assert.match(form, new RegExp(`options:\\s+- ${version.replaceAll('.', '\\.')} \\(latest\\)`))
+})
