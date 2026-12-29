@@ -8,6 +8,7 @@ the real ones. They needed a hand-installed hook, so only 0.11.0 and later are p
 First public version (beta).
 
 - The timeline ends where the conversation started, with its date. The title no longer says how long ago that was.
+- That start stays in view when the timeline scrolls, and the limit is now 20 steps.
 - A dotted stretch shows that the first dated step came more than a day after the start.
 
 ## 0.10.1 — 2026-12-29

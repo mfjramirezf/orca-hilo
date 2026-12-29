@@ -84,8 +84,8 @@ test('la línea termina en el inicio de la conversación, punteada si el primer 
   const view = await mounting({ ...chat, since, stepTimes: [null, since + 8 * day, since + 9 * day] })
   assert.deepEqual(view.texts('header'), ['Hilo'])
   assert.deepEqual(view.texts('.step').slice(-2), ['Primer paso.', 'Inicio de la conversación14d'])
-  assert.deepEqual(view.all('.gap').map((node) => node.className), ['gap', 'gap', 'gap long'])
-  assert.equal(view.all('.gap.long')[0].title, 'Aquí se muestran solo los pasos principales')
+  assert.deepEqual(view.all('.gap').map((node) => node.className), ['gap', 'gap'])
+  assert.equal(view.all('.origin .long')[0].title, 'Aquí se muestran solo los pasos principales')
 
   // Cerca, sin fechas o sin pasos no hay salto que mostrar.
   for (const stepTimes of [[since + day, null, null], [null, null, null]]) {

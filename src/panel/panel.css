@@ -88,12 +88,30 @@ header {
   background: var(--line);
 }
 
-/* Entre el inicio y un primer paso lejano. Ocupa todo el ancho para que su aviso aparezca al pasar el mouse. */
-.gap.long {
+/* El inicio no se va con el scroll: los pasos pasan por detrás. */
+.origin {
+  position: sticky;
+  bottom: -12px; /* el margen interior de la lista */
   flex: none;
-  width: auto;
+  margin: 0 calc(-1 * var(--edge)) -12px;
+  padding: 0 var(--edge) 12px;
+  background: var(--surface);
+  container-type: scroll-state;
+}
+
+/* Solo cuando hay pasos detrás. */
+@container scroll-state(stuck: bottom) {
+  .origin::before {
+    display: block;
+    margin: 0 calc(-1 * var(--edge)) 8px;
+    border-top: 1px solid var(--line);
+    content: '';
+  }
+}
+
+/* Entre el inicio y un primer paso lejano. Ocupa todo el ancho para que su aviso aparezca al pasar el mouse. */
+.long {
   height: 24px;
-  margin-left: 0;
   background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 2px 0 / 4px 6px repeat-y;
 }
 
@@ -124,7 +142,7 @@ header {
   background: var(--yellow);
 }
 
-.step.origin .dot {
+.origin .dot {
   background: none;
   border: 1.5px solid var(--muted);
 }

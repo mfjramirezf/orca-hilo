@@ -108,8 +108,8 @@ test('en un chat del usuario le explica a Claude el hilo; en uno automático o e
     const chat = JSON.parse(readFileSync(data('chats', 'chat-1.json'), 'utf8')) as { session: string; title: string }
     assert.deepEqual([chat.session, chat.title], ['s1', 'arma el informe'])
 
-    writeFileSync(data('hilos', 'chat-1.md'), `- **goal:** informe\n\n**thread**\n\n${Array.from({ length: 16 }, (_, i) => `${i + 1}. paso`).join('\n')}\n`)
-    assert.match(hear({ prompt: 'sigue' }), /it has 16 steps and the limit is 15/)
+    writeFileSync(data('hilos', 'chat-1.md'), `- **goal:** informe\n\n**thread**\n\n${Array.from({ length: 21 }, (_, i) => `${i + 1}. paso`).join('\n')}\n`)
+    assert.match(hear({ prompt: 'sigue' }), /it has 21 steps and the limit is 20/)
     assert.match(hear({ hook_event_name: 'SessionStart' }), /^Thread of this conversation so far[\s\S]*informe/)
 
     await worker.request('chat.follow', { id: 'chat-1', followed: false })

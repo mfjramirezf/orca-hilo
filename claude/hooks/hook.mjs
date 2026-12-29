@@ -21,7 +21,7 @@ import {
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-const MAX_STEPS = 15
+const MAX_STEPS = 20
 const MAX_LINE = 110
 /** Sin señales del plugin por este tiempo, está apagado: nadie mira el hilo y escribirlo gasta. */
 const SILENT_AFTER_MS = 3 * 24 * 60 * 60 * 1000
