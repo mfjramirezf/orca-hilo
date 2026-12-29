@@ -40,7 +40,8 @@ an Orca chat, that you are following the thread and in which file to keep it.
 
 ## Remove
 
-Uninstall it from Orca. The Claude Code plugin notices on your next message in an Orca chat and deletes itself. If you
+Uninstall it from Orca. The Claude Code plugin notices on your next message in an Orca chat and deletes itself. If you installed
+Hilo from a local folder that stays on disk, disconnect first: that removal goes unnoticed. If you
 only turn Hilo off, it goes quiet within three days. To remove it right away without uninstalling, run **Hilo: disconnect from Claude** from the command palette. Your threads stay in
 `~/.hilo-chat` until you delete that folder.
 
@@ -55,8 +56,7 @@ only turn Hilo off, it goes quiet within three days. To remove it right away wit
 ## Development
 
 TypeScript with no build step. `npm install`, `orca plugin types .`, then `npm run typecheck`, `orca plugin test .`
-and `orca plugin validate .`. When installed from a local folder that stays on disk, uninstalling is not
-noticed: run **Hilo: disconnect from Claude** first. `src/claude.ts` is
+and `orca plugin validate .`. `src/claude.ts` is
 shared with [Recap](https://github.com/mfjramirezf/orca-recap) and, in `src/panel`, `base.css`, `dom.ts`, `locale.ts` and
 `mount.ts` with [Loose Ends](https://github.com/mfjramirezf/orca-loose-ends): a change goes in both.
 

@@ -52,6 +52,7 @@ function readOrNull(path) {
 }
 
 /** Lo que identifica a esta pieza en su manifiesto. */
+const NAME = 'orca-hilo'
 const HOMEPAGE = 'https://github.com/mfjramirezf/orca-hilo'
 
 /** Si el plugin se desinstaló, esta copia se borra sola: Orca no avisa al desinstalar. */
@@ -60,7 +61,8 @@ function removeItself() {
   const folder = dirname(dirname(process.argv[1]))
   // Con un enlace de por medio, borrar aquí borraría en otra parte.
   if (['.', '.claude-plugin', 'hooks'].some((part) => lstatSync(join(folder, part)).isSymbolicLink())) return
-  if (JSON.parse(readFileSync(join(folder, '.claude-plugin', 'plugin.json'), 'utf8')).homepage !== HOMEPAGE) return // no es la nuestra
+  const found = JSON.parse(readFileSync(join(folder, '.claude-plugin', 'plugin.json'), 'utf8'))
+  if (found.name !== NAME || found.homepage !== HOMEPAGE) return // no es la nuestra
   for (const file of ['.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/hook.mjs']) {
     rmSync(join(folder, file), { force: true })
   }
@@ -153,7 +155,7 @@ function save(path, chat) {
 /** Lo ya anotado del chat; un registro dañado se empieza de nuevo. */
 function recordOf(path) {
   try {
-    return JSON.parse(readOrNull(path) ?? '{}')
+    return JSON.parse(readOrNull(path) ?? '{}') ?? {}
   } catch (error) {
     if (error instanceof SyntaxError) return {}
     throw error
@@ -216,7 +218,7 @@ function instruction(path, thread, asked) {
     'The labels are always these English words, because the panel reads them; everything after them is in the language of the conversation, in plain product language, without file or function names. Its content is exactly: bullets that get rewritten, "- **goal:** …", "- **now:** …" (where things stand) and, only if something is expected from the user, "- **yours:** …" (the label becomes "- **blocked:** …" only if the work is stopped until they answer, not for trying something, giving an opinion or deciding without hurry); the title "**thread**" with numbered steps "1. …", one line of about 12 words each, newest last (a question or problem still open carries the mark "[?]": "3. [?] …"; once settled, that same step is rewritten with the outcome and without the mark); and, if there are postponed topics, the title "**parked**" with up to 4 one-line bullets.',
     `The limit is ${MAX_STEPS} steps: past it, the oldest ones are merged into one. If the conversation changed topic, the thread starts over.`,
     // El panel da por respondida la espera con cualquier mensaje; reescribirla la vuelve a mostrar.
-    thread !== null && /^[-*] +\*\*(blocked|Te toca ya)\b/im.test(thread)
+    thread !== null && /^[-*] +\*{0,2}(blocked|Te toca ya)\*{0,2} ?[:：]/im.test(thread)
       ? 'It is marked as blocked: this reply rewrites that line, removing it if the user has answered or writing it again if the work is still stopped.'
       : '',
     over ? `Right now ${over}: it is trimmed in this reply.` : '',

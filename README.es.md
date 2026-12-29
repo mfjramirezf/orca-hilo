@@ -40,6 +40,7 @@ de un chat de Orca, que sigues el hilo y en qué archivo llevarlo.
 
 ## Quitar
 
-Desinstálalo desde Orca. El plugin de Claude Code lo nota en tu siguiente mensaje en un chat de Orca y se borra solo. Si
+Desinstálalo desde Orca. El plugin de Claude Code lo nota en tu siguiente mensaje en un chat de Orca y se borra solo. Si lo
+instalaste desde una carpeta local que sigue en el disco, desconéctalo antes: esa desinstalación no se nota. Si
 solo apagas Hilo, deja de actuar en tres días a lo más. Para quitarlo de inmediato sin desinstalar, usa **Hilo: disconnect from Claude** en la paleta de comandos. Tus hilos quedan en `~/.hilo-chat` hasta
 que borres esa carpeta.

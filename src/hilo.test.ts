@@ -188,6 +188,8 @@ test('las etiquetas fijas valen con el contenido en cualquier idioma', () => {
   assert.deepEqual(parseThread(loose), {
     goal: 'a', now: 'b', yours: 'c', blocked: true, parked: [], steps: [{ text: 'uno', open: false }, { text: 'dos', open: true }]
   })
+  assert.equal(parseThread('- **goal:** a\n- **blocked:** **decide**')?.yours, 'decide')
+  assert.equal(parseThread('- **goal:** a\n- Entscheidung: decide'), null)
   assert.equal(parseThread('- **goal:** etwas\n- **Du bist dran:** antworten\n\n1. eins'), null)
   // Con etiquetas traducidas se muestra el texto completo, en vez de perder partes en silencio.
   assert.equal(parseThread('- **Ziel:** etwas\n\n1. eins'), null)

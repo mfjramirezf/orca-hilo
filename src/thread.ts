@@ -27,7 +27,7 @@ const LABELS = {
 const plain = (text: string) => text.replace(/\*\*|`/g, '').trim()
 
 function field(markdown: string, label: keyof typeof LABELS): string | null {
-  const value = markdown.match(new RegExp(`^[-*] +\\*{0,2}(?:${LABELS[label]})\\*{0,2} ?[:：] ?\\*{0,2}[ \\t]*([^\\s*].*)$`, 'im'))?.[1]
+  const value = markdown.match(new RegExp(`^[-*] +\\*{0,2}(?:${LABELS[label]})\\*{0,2} ?[:：][ \\t*]*([^\\s*].*)$`, 'im'))?.[1]
   if (!value) return null
   const text = plain(value)
   return text === '' || /^(nada|nothing|none|-|—)\.?$/i.test(text) ? null : text
@@ -48,7 +48,7 @@ function hasUnknownLabel(lines: string[]): boolean {
   const known = new RegExp(`^(?:${Object.values(LABELS).join('|')})$`, 'i')
   const end = lines.findIndex((line) => /^(\*\*|#|\d+[.)] )/.test(line))
   return lines.slice(0, end < 0 ? undefined : end).some((line) => {
-    const label = line.match(/^[-*] +\*\*([^*:：]+)(?:\*\*)? ?[:：]/)?.[1]
+    const label = line.match(/^[-*] +\*{0,2}([^*:：]+)\*{0,2} ?[:：]/)?.[1]
     return label !== undefined && !known.test(label.trim())
   })
 }
