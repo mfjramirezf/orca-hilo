@@ -5,7 +5,7 @@ volver después de una hora o una semana y saber dónde ibas.
 
 [English](README.md)
 
-> **Beta.** Funciona y se usa a diario, pero es nuevo. [Cuéntanos si ves algo raro](https://github.com/mfjramirezf/orca-hilo/issues).
+> **Beta.** Funciona y se usa a diario, pero es nuevo. [Reporta un problema](https://github.com/mfjramirezf/orca-hilo/issues/new?template=problem.yml).
 
 ![Hilo junto a un chat](media/cover.png)
 
@@ -27,17 +27,20 @@ Necesita [Node.js](https://nodejs.org) 18 o posterior, y funciona con los chats 
 ## Qué hace en tu equipo
 
 Los plugins de Orca no pueden hablarle a Claude, así que **Conectar con Claude** agrega un pequeño plugin de Claude
-Code en `~/.claude/skills/orca-hilo`. No toca tus ajustes de Claude. Ese plugin le cuenta a Claude, en cada mensaje
+Code en `~/.claude/skills/orca-hilo`. No toca tus ajustes de Claude. Hilo administra esa
+carpeta: lo que edites ahí se sobrescribe. Ese plugin le cuenta a Claude, en cada mensaje
 de un chat de Orca, que sigues el hilo y en qué archivo llevarlo.
 
 - **Datos**: todo queda en `~/.hilo-chat`, en tu equipo: los hilos, los primeros 60 caracteres del primer mensaje de
-  cada chat (para nombrarlo) y fechas. Hilo no envía nada a ninguna parte; Claude lee y escribe el hilo como parte de tu chat.
-- **Tokens**: mostrar el panel no gasta. Escribir el hilo es un paso más de Claude cuando algo cambia el rumbo; en
-  nuestro uso, en una semana, esos pasos fueron el 2,4 % del total.
+  cada chat (para nombrarlo), los pasos vistos y sus fechas. Hilo no envía nada a ninguna parte; Claude lee y escribe el hilo como parte de tu chat.
+- **Tokens**: mostrar el panel no gasta. En un chat que sigues, cada mensaje lleva una nota de unos 1.500 caracteres
+  para Claude, y escribir el hilo es un paso más de Claude cuando algo cambia el rumbo; en
+  nuestro uso, en una semana, escribirlo fue el 2,4 % del total.
 - **Accesos**: `workspace:read` para saber qué espacio está a la vista y `agent:read` para saber qué chats tiene.
 
 ## Quitar
 
-Desinstálalo desde Orca. El plugin de Claude Code lo nota en tu siguiente mensaje en un chat de Orca y se borra solo. Si
+Desinstálalo desde Orca. El plugin de Claude Code lo nota en tu siguiente mensaje en un chat de Orca y se borra solo. Si lo
+instalaste desde una carpeta local que sigue en el disco, desconéctalo antes: esa desinstalación no se nota. Si
 solo apagas Hilo, deja de actuar en tres días a lo más. Para quitarlo de inmediato sin desinstalar, usa **Hilo: disconnect from Claude** en la paleta de comandos. Tus hilos quedan en `~/.hilo-chat` hasta
 que borres esa carpeta.

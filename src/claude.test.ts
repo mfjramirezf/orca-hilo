@@ -108,8 +108,8 @@ test('en un chat del usuario le explica a Claude el hilo; en uno automático o e
     const chat = JSON.parse(readFileSync(data('chats', 'chat-1.json'), 'utf8')) as { session: string; title: string }
     assert.deepEqual([chat.session, chat.title], ['s1', 'arma el informe'])
 
-    writeFileSync(data('hilos', 'chat-1.md'), `- **goal:** informe\n\n**thread**\n\n${Array.from({ length: 16 }, (_, i) => `${i + 1}. paso`).join('\n')}\n`)
-    assert.match(hear({ prompt: 'sigue' }), /it has 16 steps and the limit is 15/)
+    writeFileSync(data('hilos', 'chat-1.md'), `- **goal:** informe\n\n**thread**\n\n${Array.from({ length: 21 }, (_, i) => `${i + 1}. paso`).join('\n')}\n`)
+    assert.match(hear({ prompt: 'sigue' }), /it has 21 steps and the limit is 20/)
     assert.match(hear({ hook_event_name: 'SessionStart' }), /^Thread of this conversation so far[\s\S]*informe/)
 
     await worker.request('chat.follow', { id: 'chat-1', followed: false })
@@ -117,6 +117,24 @@ test('en un chat del usuario le explica a Claude el hilo; en uno automático o e
   } finally {
     await worker.deactivate()
   }
+})
+
+test('una espera sin resolver se vuelve a escribir, y un registro dañado se empieza de nuevo', async () => {
+  const worker = await mount()
+  await worker.request('claude.connect')
+  const id = 'chat-1'
+  hear({ prompt: 'hola' })
+  mkdirSync(data('hilos'), { recursive: true })
+  writeFileSync(data(`hilos/${id}.md`), '- **goal:** a\n- **now:** b\n')
+  assert.equal(hear({ prompt: 'hola' }).includes('marked as blocked'), false)
+  writeFileSync(data(`hilos/${id}.md`), '- **goal:** a\n- blocked: b\n')
+  writeFileSync(data(`chats/${id}.json`), '{"session":')
+  assert.match(hear({ prompt: 'hola' }), /marked as blocked/)
+  assert.equal(JSON.parse(readFileSync(data(`chats/${id}.json`), 'utf8')).title, 'hola')
+  writeFileSync(data(`chats/${id}.json`), 'null')
+  hear({ prompt: 'hola' })
+  assert.equal(JSON.parse(readFileSync(data(`chats/${id}.json`), 'utf8')).title, 'hola')
+  await worker.deactivate()
 })
 
 test('si el plugin lleva días apagado calla, y si se desinstaló se borra solo', async () => {
@@ -139,6 +157,14 @@ test('si el plugin lleva días apagado calla, y si se desinstaló se borra solo'
   writeFileSync(data('plugin.json'), JSON.stringify({ home: join(folder, 'autor.hilo'), at: Date.now() }))
   assert.notEqual(hear({ prompt: 'hola' }), '')
   rmSync(join(folder, 'autor.hilo'), { recursive: true })
+
+  // Un manifiesto que no es el nuestro: no se toca nada.
+  const manifest = join(claudeFolder(), '.claude-plugin', 'plugin.json')
+  const ours = readFileSync(manifest, 'utf8')
+  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(ours), name: 'otro' }))
+  assert.equal(hear({ prompt: 'hola' }), '')
+  assert.equal(existsSync(manifest), true)
+  writeFileSync(manifest, ours)
   assert.equal(hear({ prompt: 'hola' }), '')
   assert.equal(existsSync(claudeFolder()), false)
 })

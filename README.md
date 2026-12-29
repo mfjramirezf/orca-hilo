@@ -5,7 +5,7 @@ your Claude chat in view, so you can come back after an hour or a week and know 
 
 [Español](README.es.md)
 
-> **Beta.** It works and is used daily, but it is young. [Report anything odd](https://github.com/mfjramirezf/orca-hilo/issues).
+> **Beta.** It works and is used daily, but it is young. [Report a problem](https://github.com/mfjramirezf/orca-hilo/issues/new?template=problem.yml).
 
 ![Hilo beside a chat](media/cover.png)
 
@@ -27,18 +27,21 @@ It needs [Node.js](https://nodejs.org) 18 or later, and works with Claude chats 
 ## What it does on your computer
 
 Orca plugins cannot talk to Claude, so pressing **Connect with Claude** adds a small Claude Code plugin in
-`~/.claude/skills/orca-hilo`. Your Claude settings are not touched. That plugin tells Claude, on each message in
+`~/.claude/skills/orca-hilo`. Your Claude settings are not touched. Hilo manages that folder: edits made there are
+overwritten. That plugin tells Claude, on each message in
 an Orca chat, that you are following the thread and in which file to keep it.
 
 - **Data**: everything lives in `~/.hilo-chat` on your computer: the threads, the first 60 characters of each chat's
-  first message (to name it) and dates. Hilo sends nothing anywhere; Claude reads and writes the thread as part of your chat.
-- **Tokens**: showing the panel is free. Writing the thread is one more step for Claude when something changes the
-  course; in our own use, over a week, those steps were 2.4 % of the total.
+  first message (to name it), the steps seen and their dates. Hilo sends nothing anywhere; Claude reads and writes the thread as part of your chat.
+- **Tokens**: showing the panel is free. In a chat you follow, each message carries a note of about 1,500 characters
+  for Claude, and writing the thread is one more step for Claude when something changes the
+  course; in our own use, over a week, writing it was 2.4 % of the total.
 - **Access**: `workspace:read` to know which workspace is in view, `agent:read` to know which chats it has.
 
 ## Remove
 
-Uninstall it from Orca. The Claude Code plugin notices on your next message in an Orca chat and deletes itself. If you
+Uninstall it from Orca. The Claude Code plugin notices on your next message in an Orca chat and deletes itself. If you installed
+Hilo from a local folder that stays on disk, disconnect first: that removal goes unnoticed. If you
 only turn Hilo off, it goes quiet within three days. To remove it right away without uninstalling, run **Hilo: disconnect from Claude** from the command palette. Your threads stay in
 `~/.hilo-chat` until you delete that folder.
 
@@ -47,6 +50,8 @@ only turn Hilo off, it goes quiet within three days. To remove it right away wit
 - The chat was already open when you connected: reopen it.
 - Hooks are disabled (`disableAllHooks`) or restricted by your organization: Hilo cannot work around that.
 - You use a custom `CLAUDE_CONFIG_DIR` outside Orca's own profiles: copy `~/.claude/skills/orca-hilo` to its `skills` folder.
+  Copy it again after each update, and delete it yourself when you disconnect.
+- The workspace has several chats: Orca does not tell plugins which one is in view, so pick it at the top of the panel.
 
 ## Development
 

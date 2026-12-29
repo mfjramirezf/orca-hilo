@@ -34,6 +34,7 @@ type Registered = {
   steps?: Record<string, number | null>
 }
 
+// deuda: lee todos los registros en cada revisión. techo: unos miles de chats. disparador: el panel se siente lento.
 function registeredChats(): Registered[] {
   let names: string[]
   try {
@@ -46,7 +47,12 @@ function registeredChats(): Registered[] {
     .filter((name) => name.endsWith('.json'))
     .flatMap((name) => {
       const text = readOrNull(join(root(), 'chats', name))
-      return text === null ? [] : [{ ...JSON.parse(text), id: name.slice(0, -'.json'.length) }]
+      if (text === null) return []
+      try {
+        return [{ ...JSON.parse(text), id: name.slice(0, -'.json'.length) }]
+      } catch {
+        return [] // uno dañado no deja sin hilo a los demás; el hook lo vuelve a escribir en el próximo mensaje
+      }
     })
 }
 

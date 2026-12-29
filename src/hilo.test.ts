@@ -134,6 +134,17 @@ test('al cambiar de espacio retira el hilo anterior sin esperar a Orca', async (
   }
 })
 
+test('un registro dañado no deja sin hilo a los demás', async () => {
+  register('a', 's1', 1_000)
+  writeFileSync(join(folder, 'chats', 'b.json'), '{"session":')
+  const worker = await workerIn(['s1'])
+  try {
+    assert.deepEqual((await worker.request('view.get')).chats.map(({ id }) => id), ['a'])
+  } finally {
+    await worker.deactivate()
+  }
+})
+
 test('sin ningún chat registrado, la lista queda vacía', async () => {
   const worker = await workerIn(['s1'])
   try {
@@ -172,6 +183,14 @@ test('las etiquetas fijas valen con el contenido en cualquier idioma', () => {
     parked: ['üç'],
     steps: [{ text: 'один', open: false }, { text: 'zwei', open: true }]
   })
+  // Claude varía la puntuación: nada de lo escrito se pierde.
+  const loose = '* **Goal**: a\n- now: b\n- **blocked** : c\n\n**thread**\n\n1) uno\n2) [?] dos\n'
+  assert.deepEqual(parseThread(loose), {
+    goal: 'a', now: 'b', yours: 'c', blocked: true, parked: [], steps: [{ text: 'uno', open: false }, { text: 'dos', open: true }]
+  })
+  assert.equal(parseThread('- **goal:** a\n- **blocked:** **decide**')?.yours, 'decide')
+  assert.equal(parseThread('- **goal:** a\n- Entscheidung: decide'), null)
+  assert.equal(parseThread('- **goal:** etwas\n- **Du bist dran:** antworten\n\n1. eins'), null)
   // Con etiquetas traducidas se muestra el texto completo, en vez de perder partes en silencio.
   assert.equal(parseThread('- **Ziel:** etwas\n\n1. eins'), null)
 })
@@ -221,3 +240,10 @@ test('la hora de cada paso sale de lo anotado y ninguno es posterior al siguient
   assert.deepEqual(stepTimes(thread('a y b', 'c', 'd'), { a: 10, b: 20, c: 30 }, 90), [30, 30, 90])
 })
 
+test('el formulario para reportar un problema propone la versión actual', () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+  const { version } = JSON.parse(read('orca-plugin.json'))
+  const form = read('.github/ISSUE_TEMPLATE/problem.yml')
+  assert.ok(form.includes(`The latest is ${version}.`))
+  assert.match(form, new RegExp(`options:\\s+- ${version.replaceAll('.', '\\.')} \\(latest\\)`))
+})

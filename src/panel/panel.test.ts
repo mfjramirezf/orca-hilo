@@ -78,11 +78,25 @@ test('lo último va arriba; el último paso y lo abierto se destacan', async () 
   view.unmount()
 })
 
-test('junto al título dice hace cuánto se abrió la conversación', async () => {
-  const view = await mounting({ ...chat, since: Date.now() - 2 * 86_400_000 })
-  assert.deepEqual(view.texts('header'), ['Hiloabierto hace 2d'])
-  view.post('view.changed', seeing(chat))
+test('la línea termina en el inicio de la conversación, punteada si el primer paso con fecha quedó lejos', async () => {
+  const day = 86_400_000
+  const since = Date.now() - 14 * day
+  const view = await mounting({ ...chat, since, stepTimes: [null, since + 8 * day, since + 9 * day] })
   assert.deepEqual(view.texts('header'), ['Hilo'])
+  assert.deepEqual(view.texts('.step').slice(-2), ['Primer paso.', 'Inicio de la conversación14d'])
+  assert.deepEqual(view.all('.gap').map((node) => node.className), ['gap', 'gap'])
+  assert.equal(view.all('.origin .long')[0].title, 'Aquí se muestran solo los pasos principales')
+
+  // Cerca, sin fechas o sin pasos no hay salto que mostrar.
+  for (const stepTimes of [[since + day, null, null], [null, null, null]]) {
+    view.post('view.changed', seeing({ ...chat, since, stepTimes }))
+    assert.equal(view.all('.gap').length, 3)
+    assert.deepEqual(view.all('.long'), [])
+  }
+  view.post('view.changed', seeing({ ...chat, since, thread: '- **Objetivo:** uno' }))
+  assert.deepEqual(view.texts('.steps li'), ['Inicio de la conversación14d'])
+  view.post('view.changed', seeing(chat))
+  assert.deepEqual(view.all('.origin'), [])
   view.unmount()
 })
 
