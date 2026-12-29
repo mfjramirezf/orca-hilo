@@ -51,8 +51,9 @@ only turn Hilo off, it goes quiet within three days. To remove it right away wit
 ## Development
 
 TypeScript with no build step. `npm install`, `orca plugin types .`, then `npm run typecheck`, `orca plugin test .`
-and `orca plugin validate .`. `src/claude.ts` and, in `src/panel`, `base.css`, `dom.ts`, `locale.ts` and `mount.ts` are
-shared with [Loose Ends](https://github.com/mfjramirezf/orca-loose-ends): a change goes in both.
+and `orca plugin validate .`. `src/claude.ts` is
+shared with [Recap](https://github.com/mfjramirezf/orca-recap) and, in `src/panel`, `base.css`, `dom.ts`, `locale.ts` and
+`mount.ts` with [Loose Ends](https://github.com/mfjramirezf/orca-loose-ends): a change goes in both.
 
 Texts are in `src/panel/messages.ts`. Corrections from native speakers are very welcome.
 
