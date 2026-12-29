@@ -7,6 +7,36 @@
     <link rel="stylesheet" href="panel.css" />
   </head>
   <body>
+    <main class="skeleton" role="status" aria-label="Cargando el hilo">
+      <section class="summary">
+        <div class="fact">
+          <span class="bar icon"></span>
+          <div><span class="bar short"></span><span class="bar half"></span></div>
+        </div>
+        <div class="fact">
+          <span class="bar icon"></span>
+          <div><span class="bar short"></span><span class="bar"></span></div>
+        </div>
+        <div class="fact">
+          <span class="bar icon"></span>
+          <div><span class="bar short"></span><span class="bar half"></span></div>
+        </div>
+      </section>
+      <header><span class="bar short"></span></header>
+      <ol class="steps">
+        <li class="step latest"><span class="dot"></span><span class="bar"></span></li>
+        <li class="gap"></li>
+        <li class="step latest"><span class="dot"></span><span class="bar half"></span></li>
+        <li class="gap"></li>
+        <li class="step latest"><span class="dot"></span><span class="bar"></span></li>
+        <li class="gap"></li>
+        <li class="step latest"><span class="dot"></span><span class="bar"></span></li>
+        <li class="gap"></li>
+        <li class="step latest"><span class="dot"></span><span class="bar half"></span></li>
+        <li class="gap"></li>
+        <li class="step latest"><span class="dot"></span><span class="bar"></span></li>
+      </ol>
+    </main>
     <script type="module">
       import { start } from './panel.ts'
       start(orca.plugin)

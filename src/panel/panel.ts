@@ -149,7 +149,8 @@ export function start(bridge: Bridge): () => void {
 
   function draw(): void {
     if (view === null) {
-      redraw(failure ? empty('warning', 'No se pudo leer el hilo', failure) : el('p', 'waiting', 'Buscando el hilo…'))
+      // Mientras no llega la primera respuesta queda la silueta de index.html.
+      if (failure) redraw(empty('warning', 'No se pudo leer el hilo', failure))
       return
     }
     const { chats } = view
@@ -169,7 +170,6 @@ export function start(bridge: Bridge): () => void {
     redraw(notice, chats.length > 1 ? choices(chats, current) : null, ...conversation(current))
   }
 
-  draw()
   const subscription = bridge.on('view.changed', show)
   bridge.request('view.get').then(show).catch(fail)
   const clock = setInterval(refreshTimes, 1_000)

@@ -137,12 +137,6 @@ header {
   white-space: pre-wrap;
 }
 
-.waiting {
-  flex: 1;
-  padding: 16px var(--edge);
-  color: var(--muted);
-}
-
 .blank {
   display: grid;
   flex: 1;

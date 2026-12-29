@@ -27,6 +27,7 @@ qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
   que aparezca el scroll. Si se pasa, se le avisa a Claude en el siguiente
   mensaje para que lo recorte.
 - Tras una compactación, o al reanudar el chat, Claude recibe el hilo de vuelta.
+- Mientras carga, el panel muestra su silueta (escrita en `index.html`).
 - Mostrar el panel no gasta tokens; escribir el hilo sí, porque cada cambio es un paso de Claude.
 - Solo aplica a los chats de Claude en Orca, en este equipo.
 
