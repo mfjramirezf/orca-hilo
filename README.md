@@ -77,6 +77,13 @@ Orca revisa todos los archivos instalados antes de abrir el panel. Con `node_mod
 archivos que solo usan las pruebas) esa revisión tardaba de 3 a 13 segundos, con el panel en negro;
 sin ella, unos 0,05.
 
+Un aviso de Orca (como el de cambio de espacio) solo llega si está declarado en `contributes.events` de
+`orca-plugin.json`. Si falta, no hay error a la vista: el panel sigue funcionando con su revisión cada
+5 segundos, pero lento.
+
+Antes de dar por bueno un cambio, medir en Orca, con la versión instalada, cuánto tarda en abrir el
+panel y en cambiar de chat. Las pruebas y las capturas no detectan esas demoras.
+
 ## Desinstalar
 
 1. `orca plugin uninstall local.hilo-chat`
