@@ -40,8 +40,24 @@ function gap(): HTMLElement {
   return node
 }
 
-/** Amarillo, lo que sigue abierto; verde, lo resuelto. Lo más reciente va arriba. */
-function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
+/** Un salto mayor que este entre el inicio y el primer paso con fecha se dibuja punteado. */
+const LONG_GAP = 86_400_000
+
+/** Donde partió la conversación. Los pasos antiguos se juntan, así que puede quedar lejos del primero que se ve. */
+function origin(since: number, times: Chat['stepTimes']): HTMLElement[] {
+  const age = timeSince(since)
+  age.title = fill(say.firstMessage, { date: age.title })
+  const first = times.find((at) => at !== null) ?? since
+  const space = gap()
+  if (first - since > LONG_GAP) {
+    space.className = 'gap long'
+    space.title = say.mainSteps
+  }
+  return [space, el('li', 'step origin', el('span', 'dot'), el('span', '', say.start), age)]
+}
+
+/** Amarillo, lo que sigue abierto; verde, lo resuelto. Lo más reciente va arriba y el inicio, al final. */
+function timeline(steps: Step[], { stepTimes: times, since }: Chat): HTMLElement {
   const rows = steps.map((step, index) => {
     const at = times[index] ?? null
     const latest = index === steps.length - 1
@@ -56,7 +72,9 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
       at === null ? null : timeSince(at)
     )
   })
-  const list = el('ol', 'steps scroll', ...rows.reverse().flatMap((row, index) => (index === 0 ? [row] : [gap(), row])))
+  const path = rows.reverse().flatMap((row, index) => (index === 0 ? [row] : [gap(), row]))
+  if (since !== null) path.push(...origin(since, times).slice(path.length === 0 ? 1 : 0))
+  const list = el('ol', 'steps scroll', ...path)
   list.setAttribute('reversed', '')
   list.setAttribute('aria-label', say.steps)
   list.tabIndex = 0
@@ -64,20 +82,11 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
   return list
 }
 
-/** El título y hace cuánto se abrió la conversación. */
-function heading(since: number | null): HTMLElement {
-  if (since === null) return el('header', '', el('h2', '', say.thread))
-  const age = timeSince(since)
-  age.title = fill(say.firstMessage, { date: age.title })
-  const [before, after] = say.opened.split('{time}')
-  return el('header', '', el('h2', '', say.thread), el('span', 'age', before, age, after))
-}
-
 function written(markdown: string, chat: Chat): Node[] {
   const thread = parseThread(markdown)
   // Si Claude no respetó el formato, se muestra lo que escribió.
   if (thread === null) return [el('div', 'raw scroll', markdown)]
-  return [summary(thread, chat.answered), heading(chat.since), timeline(thread.steps, chat.stepTimes)]
+  return [summary(thread, chat.answered), el('header', '', el('h2', '', say.thread)), timeline(thread.steps, chat)]
 }
 
 /** La línea de tiempo en silueta. */

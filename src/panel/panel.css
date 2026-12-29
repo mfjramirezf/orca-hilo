@@ -58,21 +58,8 @@
 }
 
 header {
-  display: flex;
   flex: none;
-  align-items: baseline;
-  gap: 8px;
   padding: 16px var(--edge) 12px;
-}
-
-.age,
-.age time {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.age time {
-  color: var(--text);
 }
 
 /* Si los pasos no caben, primero se juntan; el scroll aparece cuando ya no pueden más. */
@@ -101,6 +88,15 @@ header {
   background: var(--line);
 }
 
+/* Entre el inicio y un primer paso lejano. Ocupa todo el ancho para que su aviso aparezca al pasar el mouse. */
+.gap.long {
+  flex: none;
+  width: auto;
+  height: 24px;
+  margin-left: 0;
+  background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 2px 0 / 4px 6px repeat-y;
+}
+
 .step .dot {
   margin-top: 3.5px;
   background: var(--green);
@@ -126,6 +122,11 @@ header {
 
 .step.open .dot {
   background: var(--yellow);
+}
+
+.step.origin .dot {
+  background: none;
+  border: 1.5px solid var(--muted);
 }
 
 .step time {
