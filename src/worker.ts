@@ -12,6 +12,9 @@ let watcher: ReturnType<typeof setInterval> | undefined
 export default function activate(orca: OrcaWorkerApi): void {
   let posted = ''
   let latest = 0
+  let newest: Promise<View>
+  /** Hay una lectura en curso: la revisión periódica no la reemplaza, o una lenta nunca terminaría. */
+  let busy = false
   /** El espacio que muestra el panel. */
   let shown: string | null = null
   /** Las sesiones de cada espacio ya visto, para mostrar su hilo sin esperar a Orca al volver. */
@@ -34,8 +37,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   }
 
   /** `known`: el contexto que trae el aviso de Orca, para no volver a pedirlo. */
-  const refresh = async (known?: Context): Promise<View> => {
-    const turn = ++latest
+  const read = async (turn: number, known?: Context): Promise<View> => {
     const context = known?.workspaceId ? known : await orca.host.call('workspace.readContext')
     const id = context?.workspaceId ?? null
     const space = id === null ? null : (context?.displayName ?? null)
@@ -49,9 +51,28 @@ export default function activate(orca: OrcaWorkerApi): void {
       visited.set(id, sessions)
       view = { space, chats: chatsOf(sessions) }
     }
-    // Al cambiar rápido de espacio, una lectura vieja puede terminar después de la nueva.
     if (turn === latest) post(view)
     return view
+  }
+  /** Al cambiar rápido de espacio, una lectura vieja puede terminar después: vale siempre la última. */
+  const refresh = (known?: Context): Promise<View> => {
+    const turn = ++latest
+    busy = true
+    const reading: Promise<View> = read(turn, known).then(
+      (view) => {
+        if (turn !== latest) return newest
+        busy = false
+        return view
+      },
+      (error: unknown) => {
+        if (turn !== latest) return newest
+        busy = false
+        posted = '' // el panel muestra el error: la próxima lectura buena se avisa aunque sea igual
+        throw error
+      }
+    )
+    newest = reading
+    return reading
   }
   const refreshQuietly = (known?: Context) => {
     refresh(known).catch((error: unknown) => orca.log(`No se pudo leer el hilo: ${String(error)}`))
@@ -59,7 +80,9 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   orca.panels.handle('view.get', () => {
     if (watcher === undefined) {
-      watcher = setInterval(() => refreshQuietly(), POLL_MS)
+      watcher = setInterval(() => {
+        if (!busy) refreshQuietly()
+      }, POLL_MS)
       watcher.unref()
       orca.events.on('workspace.changed', ({ context }) => refreshQuietly(context))
     }
