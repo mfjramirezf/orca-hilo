@@ -159,6 +159,10 @@ header {
   text-wrap: balance;
 }
 
+.blank .refusal {
+  color: var(--yellow-text);
+}
+
 .blank .follow {
   width: auto;
   padding: 0 12px;

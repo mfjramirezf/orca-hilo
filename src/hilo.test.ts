@@ -2,17 +2,19 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, beforeEach, mockHost, mountWorker, test } from 'orca/testing'
-import { parseThread } from './thread'
-import { goalOf, stepTimes } from './threads'
+import { goalOf, parseThread } from './thread'
+import { stepTimes } from './threads'
 import * as main from './worker'
 
 let folder = ''
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'hilo-chat-'))
   process.env.HILO_CHAT_DIR = folder
+  process.env.ORCA_PLUGIN_CLAUDE_SKILLS = join(folder, 'skills')
 })
 afterEach(() => {
   delete process.env.HILO_CHAT_DIR
+  delete process.env.ORCA_PLUGIN_CLAUDE_SKILLS
   rmSync(folder, { recursive: true })
 })
 
@@ -159,6 +161,20 @@ const WRITTEN = `- **Objetivo:** no perder el hilo
 
 - Medir el gasto
 `
+
+test('las etiquetas fijas valen con el contenido en cualquier idioma', () => {
+  const thread = '- **goal:** 保持脉络\n- **now:** テスト\n- **blocked:** répondre\n\n**thread**\n\n1. один\n2. [?] zwei\n\n**parked**\n\n- üç\n'
+  assert.deepEqual(parseThread(thread), {
+    goal: '保持脉络',
+    now: 'テスト',
+    yours: 'répondre',
+    blocked: true,
+    parked: ['üç'],
+    steps: [{ text: 'один', open: false }, { text: 'zwei', open: true }]
+  })
+  // Con etiquetas traducidas se muestra el texto completo, en vez de perder partes en silencio.
+  assert.equal(parseThread('- **Ziel:** etwas\n\n1. eins'), null)
+})
 
 test('las partes del hilo se separan; "nada" no es una tarea', () => {
   assert.deepEqual(parseThread(WRITTEN), {

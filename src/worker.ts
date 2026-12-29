@@ -1,13 +1,17 @@
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { View } from './protocol'
-import { chatsOf, setFollowed } from './threads'
+import { connect, connected, disconnect, shownFolder, updateConnection } from './claude'
+import { chatsOf, setFollowed, signalOn } from './threads'
 
 /** Cada cuánto se busca un hilo recién escrito, una vez que el panel se ha abierto. */
 export const POLL_MS = 5_000
+/** Cada cuánto se renueva la señal que lee el hook; él la da por perdida a los tres días. */
+const SIGNAL_MS = 60 * 60_000
 
 type Context = { workspaceId?: string; displayName: string } | null
 
 let watcher: ReturnType<typeof setInterval> | undefined
+let signal: ReturnType<typeof setInterval> | undefined
 
 export default function activate(orca: OrcaWorkerApi): void {
   let posted = ''
@@ -31,7 +35,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (id === shown) return
     shown = id
     const sessions = id === null ? undefined : visited.get(id)
-    if (sessions) return post({ space, chats: chatsOf(sessions) })
+    if (sessions) return post({ connected: connected(), space, chats: chatsOf(sessions) })
     posted = ''
     orca.panels.post('view.loading', null)
   }
@@ -42,14 +46,14 @@ export default function activate(orca: OrcaWorkerApi): void {
     const id = context?.workspaceId ?? null
     const space = id === null ? null : (context?.displayName ?? null)
     if (turn === latest) leavePrevious(id, space)
-    let view: View = { space, chats: [] }
+    let view: View = { connected: connected(), space, chats: [] }
     if (id !== null) {
       const { agents } = await orca.host.call('agents.list', { workspaceId: id })
       const sessions = new Map(
         agents.flatMap(({ sessionId, title }) => (sessionId ? [[sessionId, title] as const] : []))
       )
       visited.set(id, sessions)
-      view = { space, chats: chatsOf(sessions) }
+      view = { ...view, chats: chatsOf(sessions) }
     }
     if (turn === latest) post(view)
     return view
@@ -75,9 +79,25 @@ export default function activate(orca: OrcaWorkerApi): void {
     return reading
   }
   const refreshQuietly = (known?: Context) => {
-    refresh(known).catch((error: unknown) => orca.log(`No se pudo leer el hilo: ${String(error)}`))
+    refresh(known).catch((error: unknown) => orca.log(`Could not read the thread: ${String(error)}`))
   }
 
+  updateConnection()
+  signalOn()
+  clearInterval(signal) // de una activación anterior sin `deactivate`
+  signal = setInterval(signalOn, SIGNAL_MS)
+  signal.unref()
+
+  orca.panels.handle('claude.folder', () => shownFolder())
+  orca.panels.handle('claude.connect', async () => {
+    const failure = await connect()
+    return { view: await refresh(), failure }
+  })
+  orca.commands.register('disconnect', () => {
+    disconnect()
+    refreshQuietly()
+    return 'Claude no longer keeps the thread. What was written stays in ~/.hilo-chat.'
+  })
   orca.panels.handle('view.get', () => {
     if (watcher === undefined) {
       watcher = setInterval(() => {
@@ -97,4 +117,6 @@ export default function activate(orca: OrcaWorkerApi): void {
 export function deactivate(): void {
   clearInterval(watcher)
   watcher = undefined
+  clearInterval(signal)
+  signal = undefined
 }

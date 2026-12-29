@@ -1,6 +1,8 @@
 import { assert, test } from 'orca/testing'
 import type { Chat, View } from '../protocol'
 import { ago } from './dom.ts'
+import { choose } from './locale.ts'
+import { LANGUAGES } from './messages.ts'
 import { mountPanel } from './mount.ts'
 import { start } from './panel.ts'
 
@@ -19,12 +21,14 @@ const WRITTEN = `- **Objetivo:** no perder el hilo
 - Medir el gasto
 `
 const chat: Chat = { id: 'a', title: 'Primer chat', followed: true, since: null, thread: WRITTEN, answered: false, stepTimes: [] }
-const seeing = (...chats: Chat[]): View => ({ space: 'E', chats })
-const mounting = (...chats: Chat[]) => mountPanel(start, { 'view.get': () => seeing(...chats) })
+const folder = { 'claude.folder': () => '~/x' }
+const seeing = (...chats: Chat[]): View => ({ connected: true, space: 'E', chats })
+const mounting = (...chats: Chat[]) => mountPanel(start, { ...folder, 'view.get': () => seeing(...chats) })
 
 test('activa el hilo, deja elegir entre chats y avisa si algo falla', async () => {
   const fresh: Chat = { ...chat, followed: false, thread: null }
   const view = await mountPanel(start, {
+    ...folder,
     'view.get': () => seeing(fresh),
     'chat.follow': ({ id, followed }: { id: string; followed: boolean }) => {
       if (id === 'roto') throw new Error('sin permiso')
@@ -54,7 +58,7 @@ test('activa el hilo, deja elegir entre chats y avisa si algo falla', async () =
 })
 
 test('al pasar a un espacio sin leer vuelve la silueta de carga', async () => {
-  const view = await mountPanel(start, { 'view.get': () => seeing(chat) }, '<main class="skeleton">silueta</main>')
+  const view = await mountPanel(start, { ...folder, 'view.get': () => seeing(chat) }, '<main class="skeleton">silueta</main>')
   assert.deepEqual(view.all('.skeleton'), [])
   view.post('view.loading', null)
   assert.equal(view.text(), 'silueta')
@@ -119,6 +123,7 @@ test('al redibujarse conserva el scroll y el foco', async () => {
 
 test('si el hilo no se puede leer, el panel lo dice', async () => {
   const view = await mountPanel(start, {
+    ...folder,
     'view.get': () => {
       throw new Error('no disponible')
     }
@@ -130,4 +135,36 @@ test('si el hilo no se puede leer, el panel lo dice', async () => {
 test('el tiempo se abrevia como en la barra lateral de Orca', () => {
   const since = (ms: number) => ago(0, ms)
   assert.deepEqual([-5, 59_999, 60_000, 3_600_000, 86_400_000 * 24].map(since), ['0s', '59s', '1m', '1h', '24d'])
+})
+
+test('sin conectar explica qué se agrega y dónde, y solo lo pone con un clic', async () => {
+  let failure: string | null = 'node-missing'
+  const view = await mountPanel(start, {
+    ...folder,
+    'view.get': () => ({ ...seeing(chat), connected: false }),
+    'claude.connect': () => ({ view: { ...seeing(chat), connected: failure === null }, failure })
+  })
+  assert.ok(view.text().includes('~/x'))
+  assert.deepEqual(view.all('.steps'), [])
+  await view.press('button', 'Conectar con Claude')
+  assert.ok(view.texts('.refusal')[0]?.includes('Node.js'))
+  failure = null
+  await view.press('button', 'Conectar con Claude')
+  assert.equal(view.all('.steps').length, 1)
+  view.unmount()
+})
+
+test('el panel habla el idioma de Orca, e inglés si no lo tiene', async () => {
+  const languages = ['es-CL', 'zh-CN', 'zh-TW', 'zh-Hant', 'pt-BR', 'it', 'constructor'].map((tag) => choose(tag, LANGUAGES))
+  assert.deepEqual(languages, ['es', 'zh', 'zh-Hant', 'zh-Hant', 'pt', 'en', 'en'])
+  const view = await mountPanel(start, { ...folder, 'view.get': () => seeing(chat) }, '', 'de')
+  assert.deepEqual(view.texts('.label'), ['Ziel', 'Aktueller Stand', 'Zurückgestellt'])
+  view.unmount()
+  // Un dato que falte en un idioma no daría error: se vería el hueco.
+  const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join()
+  for (const [language, messages] of Object.entries(LANGUAGES)) {
+    for (const [key, text] of Object.entries(messages)) {
+      assert.equal(holes(text), holes(LANGUAGES.en[key as keyof typeof messages]), `${language}.${key}`)
+    }
+  }
 })

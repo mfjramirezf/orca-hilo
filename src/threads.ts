@@ -1,10 +1,11 @@
-// La carpeta de los hilos, compartida con el hook `~/.claude/hooks/hilo-chat.mjs`. Cada pieza tiene
-// un solo autor: chats/<id>.json el hook, hilos/<id>.md Claude y elegidos.json este plugin.
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+// La carpeta de los hilos, compartida con el hook `claude/hooks/hook.mjs`. Cada pieza tiene un solo
+// autor: chats/<id>.json el hook, hilos/<id>.md Claude, y elegidos.json y plugin.json este plugin.
+import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { installedAt, writeWhole } from './claude'
 import type { Chat } from './protocol'
-import { stepLines } from './thread'
+import { goalOf, stepLines } from './thread'
 
 function root(): string {
   return process.env.HILO_CHAT_DIR ?? join(homedir(), '.hilo-chat')
@@ -55,24 +56,14 @@ function choices(): Record<string, boolean> {
 }
 
 export function setFollowed(id: string, followed: boolean): void {
-  const next = { ...choices(), [id]: followed }
-  const path = join(root(), 'elegidos.json')
-  const temporary = `${path}.${process.pid}.tmp`
-  mkdirSync(root(), { recursive: true })
   // La carpeta de los hilos queda lista para que Claude escriba el primero.
   mkdirSync(join(root(), 'hilos'), { recursive: true })
-  writeFileSync(temporary, `${JSON.stringify(next)}\n`)
-  try {
-    renameSync(temporary, path) // el hook nunca lee el archivo a medio escribir
-  } catch (error) {
-    rmSync(temporary, { force: true })
-    throw error
-  }
+  writeWhole(join(root(), 'elegidos.json'), `${JSON.stringify({ ...choices(), [id]: followed })}\n`)
 }
 
-/** El objetivo que declara un hilo, para nombrar el chat. */
-export function goalOf(thread: string | null): string | null {
-  return thread?.match(/^- \*\*Objetivo:\*\*[ \t]*(\S.*)$/m)?.[1].trim() ?? null
+/** Le dice al hook que el plugin sigue instalado y encendido; sin eso, el hook no le pide nada a Claude. */
+export function signalOn(): void {
+  writeWhole(join(root(), 'plugin.json'), `${JSON.stringify({ home: installedAt(), at: Date.now() })}\n`)
 }
 
 /**
@@ -113,7 +104,7 @@ export function chatsOf(sessions: ReadonlyMap<string, string | null>): Chat[] {
       const written = Math.round(statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity)
       return {
         id,
-        title: goalOf(thread) || sessions.get(session) || title || 'Chat sin título',
+        title: goalOf(thread) || sessions.get(session) || title || null,
         followed: chosen[id] ?? auto ?? false,
         since: since ?? null,
         thread,

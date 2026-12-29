@@ -5,9 +5,14 @@
 import type { PluginBridgeApi } from 'orca/host'
 import type { Chat, View } from '../protocol'
 import { parseThread, type Step, type Thread } from '../thread.ts'
-import { button, el, empty, icon, redraw, refreshTimes, timeSince, type IconName } from './dom.ts'
+import { button, el, empty, icon, redraw, refreshTimes, speak, timeSince, type IconName } from './dom.ts'
+import { fill } from './locale.ts'
+import { messagesFor } from './messages.ts'
 
 export type Bridge = Pick<PluginBridgeApi, 'request' | 'on'>
+
+/** Los textos en el idioma de Orca; los elige `start`. */
+let say = messagesFor('en')
 
 function fact(name: IconName, label: string, content: Node | string, urgent = false): HTMLElement {
   return el('div', urgent ? 'fact urgent' : 'fact', icon(name), el('div', '', el('div', 'label', label), content))
@@ -19,11 +24,11 @@ function summary(thread: Thread, answered: boolean): HTMLElement {
   return el(
     'section',
     'summary',
-    thread.goal ? fact('flag', 'Objetivo', thread.goal) : null,
-    thread.now ? fact('play', 'Vamos en', thread.now) : null,
-    thread.yours ? fact('bell', urgent ? 'Te toca ya' : 'Te toca', thread.yours, urgent) : null,
+    thread.goal ? fact('flag', say.goal, thread.goal) : null,
+    thread.now ? fact('play', say.now, thread.now) : null,
+    thread.yours ? fact('bell', urgent ? say.blocked : say.yours, thread.yours, urgent) : null,
     thread.parked.length > 0
-      ? fact('package', 'Aparcado', el('ul', 'parked', ...thread.parked.map((topic) => el('li', '', topic))))
+      ? fact('package', say.parked, el('ul', 'parked', ...thread.parked.map((topic) => el('li', '', topic))))
       : null
   )
 }
@@ -42,7 +47,7 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
     const latest = index === steps.length - 1
     const dot = el('span', 'dot')
     dot.setAttribute('role', 'img')
-    dot.setAttribute('aria-label', step.open ? 'Abierto' : 'Resuelto')
+    dot.setAttribute('aria-label', step.open ? say.open : say.resolved)
     return el(
       'li',
       `step${latest ? ' latest' : ''}${step.open ? ' open' : ''}`,
@@ -53,7 +58,7 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
   })
   const list = el('ol', 'steps scroll', ...rows.reverse().flatMap((row, index) => (index === 0 ? [row] : [gap(), row])))
   list.setAttribute('reversed', '')
-  list.setAttribute('aria-label', 'Pasos, del más reciente al más antiguo')
+  list.setAttribute('aria-label', say.steps)
   list.tabIndex = 0
   list.dataset.key = 'steps'
   return list
@@ -61,10 +66,11 @@ function timeline(steps: Step[], times: Chat['stepTimes']): HTMLElement {
 
 /** El título y hace cuánto se abrió la conversación. */
 function heading(since: number | null): HTMLElement {
-  if (since === null) return el('header', '', el('h2', '', 'Hilo'))
+  if (since === null) return el('header', '', el('h2', '', say.thread))
   const age = timeSince(since)
-  age.title = `Primer mensaje: ${age.title}`
-  return el('header', '', el('h2', '', 'Hilo'), el('span', 'age', 'abierto hace ', age))
+  age.title = fill(say.firstMessage, { date: age.title })
+  const [before, after] = say.opened.split('{time}')
+  return el('header', '', el('h2', '', say.thread), el('span', 'age', before, age, after))
 }
 
 function written(markdown: string, chat: Chat): Node[] {
@@ -74,33 +80,38 @@ function written(markdown: string, chat: Chat): Node[] {
   return [summary(thread, chat.answered), heading(chat.since), timeline(thread.steps, chat.stepTimes)]
 }
 
+/** La línea de tiempo en silueta. */
+function sketch(): HTMLElement {
+  const lines = el('div', 'sketch', ...[0, 1, 2].map(() => el('span', '', el('i', 'dot'))))
+  lines.setAttribute('aria-hidden', 'true')
+  return lines
+}
+
 /** Una conversación que aún no tiene nada escrito: la silueta de lo que habrá, y el botón a mano. */
 function blank(followed: boolean, toggle: HTMLElement): HTMLElement {
-  const sketch = el('div', 'sketch', ...[0, 1, 2].map(() => el('span', '', el('i', 'dot'))))
-  sketch.setAttribute('aria-hidden', 'true')
   return el(
     'section',
     'blank',
-    sketch,
-    el('strong', '', followed ? 'El hilo está por empezar' : 'Esta conversación no tiene hilo'),
-    el(
-      'p',
-      '',
-      followed
-        ? 'Aparece aquí en cuanto la conversación tenga un rumbo.'
-        : 'Síguela para ver aquí en qué va, qué te toca y el camino recorrido.'
-    ),
+    sketch(),
+    el('strong', '', followed ? say.startingTitle : say.unfollowedTitle),
+    el('p', '', followed ? say.startingText : say.unfollowedText),
     toggle
   )
 }
 
-export function start(bridge: Bridge): () => void {
+export function start(bridge: Bridge, locale: string): () => void {
+  say = messagesFor(locale)
+  speak(locale)
   /** La silueta de index.html, que vuelve cada vez que se pasa a un espacio sin leer. */
   const skeleton = document.querySelector<HTMLElement>('.skeleton')
+  skeleton?.setAttribute('aria-label', say.loading)
   let view: View | null = null
   let failure: string | null = null
   /** El chat elegido a mano; si no está en el espacio a la vista, se muestra el más reciente. */
   let chosen: string | null = null
+  /** Dónde quedaría la pieza de Claude, y por qué no se pudo poner. */
+  let folder = ''
+  let refusal: string | null = null
 
   const show = (next: View) => {
     view = next
@@ -124,8 +135,8 @@ export function start(bridge: Bridge): () => void {
         const choice = button(`chat:${chat.id}`, '', () => {
           chosen = chat.id
           draw()
-        }, chat.title)
-        choice.title = chat.title
+        }, chat.title ?? say.untitled)
+        choice.title = chat.title ?? say.untitled
         choice.setAttribute('aria-pressed', String(chat.id === current.id))
         return choice
       })
@@ -138,37 +149,62 @@ export function start(bridge: Bridge): () => void {
       started && !chat.followed ? 'follow paused' : 'follow',
       () => follow(chat, !chat.followed),
       icon(chat.followed ? 'pause' : 'play'),
-      chat.followed ? 'Pausar el hilo' : started ? 'Reanudar el hilo' : 'Seguir el hilo'
+      chat.followed ? say.pause : started ? say.resume : say.follow
     )
     if (started) {
-      toggle.title = chat.followed
-        ? 'Claude deja de actualizarlo; lo escrito se conserva'
-        : 'Claude vuelve a actualizarlo'
+      toggle.title = chat.followed ? say.pauseHint : say.resumeHint
     }
     if (chat.thread === null) return [blank(chat.followed, toggle)]
     return [...written(chat.thread, chat), el('footer', '', toggle)]
   }
 
+  /** Antes de la primera vez: qué se agrega a Claude y dónde. Nada se pone sin este clic. */
+  const connecting = (): HTMLElement => {
+    const connect = button('connect', 'follow', () => {
+      bridge
+        .request('claude.connect')
+        .then((answer) => {
+          refusal =
+            answer.failure === null
+              ? null
+              : answer.failure === 'node-missing'
+                ? say.nodeMissing
+                : fill(say.folderTaken, { path: folder })
+          show(answer.view)
+        })
+        .catch(fail)
+    }, icon('play'), say.connect)
+    const warning = refusal ? el('p', 'refusal', refusal) : null
+    warning?.setAttribute('role', 'alert')
+    return el(
+      'section',
+      'blank',
+      sketch(),
+      el('strong', '', say.connectTitle),
+      el('p', '', fill(say.connectText, { path: folder })),
+      warning,
+      connect
+    )
+  }
+
   function draw(): void {
     if (view === null) {
       // Mientras no llega la primera respuesta queda la silueta de index.html.
-      if (failure) redraw(empty('warning', 'No se pudo leer el hilo', failure))
+      if (failure) redraw(empty('warning', say.readFailed, failure))
       return
     }
     const { chats } = view
-    const current = chats.find(({ id }) => id === chosen) ?? chats[0]
-    if (!current) {
-      redraw(
-        empty(
-          'flag',
-          'Sin conversación que seguir',
-          'Aparece aquí cuando envías un mensaje a Claude en un chat de este espacio.'
-        )
-      )
+    const notice = failure ? el('p', 'notice', fill(say.actionFailed, { error: failure })) : null
+    notice?.setAttribute('role', 'alert')
+    if (!view.connected) {
+      redraw(notice, connecting())
       return
     }
-    const notice = failure ? el('p', 'notice', `No se pudo completar la acción: ${failure}`) : null
-    notice?.setAttribute('role', 'alert')
+    const current = chats.find(({ id }) => id === chosen) ?? chats[0]
+    if (!current) {
+      redraw(empty('flag', say.nothingTitle, say.nothingText))
+      return
+    }
     redraw(notice, chats.length > 1 ? choices(chats, current) : null, ...conversation(current))
   }
 
@@ -180,7 +216,12 @@ export function start(bridge: Bridge): () => void {
       redraw(skeleton)
     })
   ]
-  bridge.request('view.get').then(show).catch(fail)
+  Promise.all([bridge.request('view.get'), bridge.request('claude.folder')])
+    .then(([first, path]) => {
+      folder = path
+      show(first)
+    })
+    .catch(fail)
   const clock = setInterval(refreshTimes, 1_000)
   return () => {
     clearInterval(clock)

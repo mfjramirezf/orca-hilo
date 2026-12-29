@@ -9,6 +9,7 @@ let folder = ''
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'hilo-chat-'))
   process.env.HILO_CHAT_DIR = folder
+  process.env.ORCA_PLUGIN_CLAUDE_SKILLS = join(folder, 'skills')
   mkdirSync(join(folder, 'chats'))
   for (const [id, session] of [['a', 's1'], ['b', 's2']]) {
     writeFileSync(join(folder, 'chats', `${id}.json`), JSON.stringify({ session, title: id, at: 1 }))
@@ -16,6 +17,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   delete process.env.HILO_CHAT_DIR
+  delete process.env.ORCA_PLUGIN_CLAUDE_SKILLS
   rmSync(folder, { recursive: true })
 })
 

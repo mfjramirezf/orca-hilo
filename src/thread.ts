@@ -1,5 +1,5 @@
-// Del Markdown que escribe Claude (formato en `~/.claude/hooks/hilo-chat.mjs`) a las partes que
-// dibuja el panel.
+// Del Markdown que escribe Claude (formato en `claude/hooks/hook.mjs`) a las partes que dibuja el panel.
+// Las etiquetas son fijas para que el panel las lea en cualquier idioma; el contenido va en el del usuario.
 /** `open`: una pregunta o un problema sin resolver; Claude lo marca con «[?]», a veces al final. */
 export type Step = { text: string; open: boolean }
 
@@ -8,18 +8,34 @@ export type Thread = {
   now: string | null
   /** Lo que espera del usuario; null si no espera nada. */
   yours: string | null
-  /** El trabajo está detenido hasta que el usuario responda («Te toca ya»). */
+  /** El trabajo está detenido hasta que el usuario responda. */
   blocked: boolean
   parked: string[]
   /** Del más antiguo al más reciente. */
   steps: Step[]
 }
 
+/** La etiqueta y la que usaban los hilos escritos antes de la versión 0.10. */
+const LABELS = {
+  goal: 'goal|Objetivo',
+  now: 'now|Vamos en',
+  yours: 'yours|Te toca',
+  blocked: 'blocked|Te toca ya',
+  parked: 'parked|Aparcado'
+}
+
 const plain = (text: string) => text.replace(/\*\*|`/g, '').trim()
 
-function field(markdown: string, label: string): string | null {
-  const value = markdown.match(new RegExp(`^- \\*\\*${label}:\\*\\*[ \\t]*(\\S.*)$`, 'm'))?.[1]
-  return value ? plain(value) : null
+function field(markdown: string, label: keyof typeof LABELS): string | null {
+  const value = markdown.match(new RegExp(`^- \\*\\*(?:${LABELS[label]}):\\*\\*[ \\t]*(\\S.*)$`, 'im'))?.[1]
+  if (!value) return null
+  const text = plain(value)
+  return /^(nada|nothing|none|-|—)\.?$/i.test(text) ? null : text
+}
+
+/** El objetivo que declara un hilo, para nombrar el chat. */
+export function goalOf(markdown: string | null): string | null {
+  return markdown === null ? null : field(markdown, 'goal')
 }
 
 /** Los pasos tal como están escritos, del más antiguo al más reciente. */
@@ -34,18 +50,18 @@ export function parseThread(markdown: string): Thread | null {
     text: plain(line.replace(/\s*\[\?\]/g, '')),
     open: line.includes('[?]')
   }))
-  const goal = field(markdown, 'Objetivo')
-  if (goal === null && steps.length === 0) return null
-  const parkedAt = lines.findIndex((line) => /^\*\*Aparcado\*\*/.test(line))
+  // Sin objetivo legible (por ejemplo, etiquetas traducidas) se perderían partes sin que nadie lo note.
+  const goal = field(markdown, 'goal')
+  if (goal === null) return null
+  const parkedTitle = new RegExp(`^\\*\\*(?:${LABELS.parked})\\*\\*`, 'i')
+  const parkedAt = lines.findIndex((line) => parkedTitle.test(line))
   const parked = parkedAt < 0 ? [] : lines.slice(parkedAt).flatMap((line) => line.match(/^- +(.+)$/)?.[1] ?? [])
-  const urgent = field(markdown, 'Te toca ya')
-  const asked = urgent ?? field(markdown, 'Te toca')
-  const yours = asked && /^nada\.?$/i.test(asked) ? null : asked
+  const urgent = field(markdown, 'blocked')
   return {
     goal,
-    now: field(markdown, 'Vamos en'),
-    yours,
-    blocked: urgent !== null && yours !== null,
+    now: field(markdown, 'now'),
+    yours: urgent ?? field(markdown, 'yours'),
+    blocked: urgent !== null,
     parked: parked.map(plain),
     steps
   }

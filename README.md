@@ -1,95 +1,61 @@
-# Hilo del chat
+# Hilo
 
-Un panel de Orca que muestra, en pocas líneas, el hilo de la conversación con Claude: objetivo, en
-qué va, qué le toca al usuario, el camino recorrido y lo aparcado.
+*Hilo* is Spanish for *thread*. A panel for [Orca](https://github.com/stablyai/orca) that keeps the thread of
+your Claude chat in view, so you can come back after an hour or a week and know where you were.
 
-- Se activa solo desde el primer mensaje que escribe el usuario. Claude crea el hilo cuando ya se sabe
-  qué se quiere lograr (una pregunta suelta no lo necesita) y después solo lo toca cuando algo cambia
-  el rumbo. Los bots, las automatizaciones y los chats que abren otros agentes no se siguen solos.
-- Junto al título «Hilo» dice hace cuánto se envió el primer mensaje de la conversación.
-- El panel muestra el chat del espacio de trabajo que está a la vista. Orca no le dice a un plugin
-  qué pestaña se está mirando: con varios chats en el espacio aparece el del mensaje más reciente y
-  un botón por cada uno para elegir otro.
-- Arriba queda fijo de qué se trata (objetivo, en qué va, qué toca y lo aparcado); al medio, con
-  scroll, el hilo como línea de tiempo con lo más reciente primero; al pie, fijo, el botón de pausa.
-- El punto de cada paso es verde si es una respuesta o algo resuelto, y amarillo si es una pregunta o
-  un problema que sigue abierto. Al resolverse, Claude reescribe ese paso y el punto pasa a verde.
-- A la derecha de cada paso dice hace cuánto fue. La hora la anotan el hook y el plugin a partir de
-  cuándo se escribió el archivo; Claude no la escribe, así que no gasta tokens. Si el hilo se escribió
-  entero de una vez, los pasos anteriores al último no llevan hora.
-- «Te toca» va en gris. Pasa a «Te toca ya», en amarillo, solo si el trabajo está detenido hasta que
-  el usuario responda, y se apaga en cuanto escribe en ese chat.
-- En pausa, el botón «Reanudar el hilo» va en amarillo.
-- Una conversación sin hilo muestra una silueta de la línea de tiempo. Si no se sigue sola, el botón
-  **Seguir el hilo** la activa.
-- **Pausar el hilo** detiene las actualizaciones y conserva el hilo escrito.
-- El hilo tiene un tope de 15 pasos de una línea. Si no caben a lo alto, se juntan hasta un mínimo antes de
-  que aparezca el scroll. Si se pasa, se le avisa a Claude en el siguiente
-  mensaje para que lo recorte.
-- Tras una compactación, o al reanudar el chat, Claude recibe el hilo de vuelta.
-- Mientras carga, el panel muestra su silueta (escrita en `index.html`).
-- Mostrar el panel no gasta tokens; escribir el hilo sí, porque cada cambio es un paso de Claude.
-- Solo aplica a los chats de Claude en Orca, en este equipo.
+[Español](README.es.md)
 
-## Cómo funciona
+> **Beta.** It works and is used daily, but it is young. [Report anything odd](https://github.com/mfjramirezf/orca-hilo/issues).
 
-Son dos piezas que comparten la carpeta `~/.hilo-chat`; cada archivo tiene un solo autor:
+![Hilo beside a chat](media/cover.png)
 
-| Archivo | Lo escribe | Contiene |
-|---|---|---|
-| `chats/<id>.json` | el hook | la sesión de Claude que corresponde a cada chat de Orca, la hora del primer mensaje y la de cada paso, y si se sigue solo |
-| `elegidos.json` | este plugin | los chats que el usuario siguió o pausó con el botón |
-| `hilos/<id>.md` | Claude | el hilo |
+- **Goal, where it stands and what it needs from you**, always at the top.
+- **The path so far**, as a timeline: green for what is settled, yellow for what is still open.
+- **"Waiting for you"** in yellow only when the work is stopped until you answer.
+- **Survives compaction**: when Claude's context is summarized or you resume the chat, it gets the thread back.
+- **Pause it** in any chat. Bots, automations and chats opened by other agents are not followed.
+- **11 languages**, the same as Orca. The thread itself is written in the language you talk to Claude in.
 
-El hook es `~/.claude/hooks/hilo-chat.mjs` (eventos `UserPromptSubmit` y `SessionStart`, respaldado
-aparte). El formato y los topes del hilo están ahí. `<id>` es el identificador
-del chat en Orca, porque el de Claude cambia al reanudar.
+## Install
 
-## Accesos
+1. In Orca, open Settings → Plugins, find **Hilo** and install it. Or run `orca plugin install mfjramirezf/orca-hilo`.
+2. Open the **Hilo** panel on the right sidebar and press **Connect with Claude**.
+3. Send a message in a new chat. Chats that were already open have to be reopened.
 
-- `workspace:read`: saber qué espacio está a la vista.
-- `agent:read`: saber qué chats hay en ese espacio.
+It needs [Node.js](https://nodejs.org) 18 or later, and works with Claude chats on this computer (not over SSH or in WSL).
 
-## Diseño del panel
+## What it does on your computer
 
-Es una página propia (`src/panel/`) y no componentes de Orca: estos no bajan de 12 px ni llegan a los
-bordes. Copia las medidas de la barra lateral de Orca (títulos de 12, texto secundario de 11, tiempos
-de 10) y toma los colores del tema. Si Orca cambia su estilo, se ajusta a mano en `base.css`.
-`base.css`, `dom.ts` y `mount.ts` son iguales en `hilo-chat` y `recap-chat`: un cambio va en ambos.
+Orca plugins cannot talk to Claude, so pressing **Connect with Claude** adds a small Claude Code plugin in
+`~/.claude/skills/orca-hilo`. Your Claude settings are not touched. That plugin tells Claude, on each message in
+an Orca chat, that you are following the thread and in which file to keep it.
 
-## Créditos
+- **Data**: everything lives in `~/.hilo-chat` on your computer: the threads, the first 60 characters of each chat's
+  first message (to name it) and dates. Nothing is sent anywhere.
+- **Tokens**: showing the panel is free. Writing the thread is one more step for Claude when something changes the
+  course; in our own use, over a week, those steps were 2.4 % of the total.
+- **Access**: `workspace:read` to know which workspace is in view, `agent:read` to know which chats it has.
 
-- Íconos de [Lucide](https://lucide.dev) (licencia ISC).
-- Tipografía [Geist](https://github.com/vercel/geist-font) (SIL OFL 1.1, en `src/panel/fonts/OFL.txt`).
+## Remove
 
-## Desarrollo
+Uninstall it from Orca. The Claude Code plugin notices on your next message and deletes itself. To remove it
+without uninstalling, run **Hilo: disconnect from Claude** from the command palette. Your threads stay in
+`~/.hilo-chat` until you delete that folder.
 
-`orca plugin test .` y `orca plugin validate .`. Tras un cambio, commitear y volver a instalar
-desde una copia limpia, nunca desde esta carpeta:
+## If the thread does not appear
 
-```sh
-rm -rf .orca/instalable && mkdir -p .orca/instalable
-git archive HEAD | tar -x -C .orca/instalable
-orca plugin install .orca/instalable
-```
+- The chat was already open when you connected: reopen it.
+- Hooks are disabled (`disableAllHooks`) or restricted by your organization: Hilo cannot work around that.
+- You use a custom `CLAUDE_CONFIG_DIR` outside Orca's own profiles: copy `~/.claude/skills/orca-hilo` to its `skills` folder.
 
-Orca revisa todos los archivos instalados antes de abrir el panel. Con `node_modules` adentro (1364
-archivos que solo usan las pruebas) esa revisión tardaba de 3 a 13 segundos, con el panel en negro;
-sin ella, unos 0,05.
+## Development
 
-Un aviso de Orca (como el de cambio de espacio) solo llega si está declarado en `contributes.events` de
-`orca-plugin.json`. Si falta, no hay error a la vista: el panel sigue funcionando con su revisión cada
-5 segundos, pero lento.
+TypeScript with no build step. `npm install`, `orca plugin types .`, then `npm run typecheck`, `orca plugin test .`
+and `orca plugin validate .`. `src/claude.ts` and, in `src/panel`, `base.css`, `dom.ts`, `locale.ts` and `mount.ts` are
+shared with [Loose Ends](https://github.com/mfjramirezf/orca-loose-ends): a change goes in both.
 
-En las pruebas, el Orca simulado puede llamar dos veces a la misma función: si una prueba retiene respuestas,
-hay que soltarlas todas o se queda colgada sin decir por qué.
+Texts are in `src/panel/messages.ts`. Corrections from native speakers are very welcome.
 
-Antes de dar por bueno un cambio, medir en Orca, con la versión instalada, cuánto tarda en abrir el
-panel y en cambiar de chat. Las pruebas y las capturas no detectan esas demoras.
+## Credits
 
-## Desinstalar
-
-1. `orca plugin uninstall local.hilo-chat`
-2. Quitar las entradas `hilo-chat.mjs` de `UserPromptSubmit` y `SessionStart` en
-   `~/.claude/settings.json`.
-3. Borrar `~/.claude/hooks/hilo-chat.mjs` y la carpeta `~/.hilo-chat`.
+[MIT](LICENSE). Icons from [Lucide](https://lucide.dev) (ISC). [Geist](https://github.com/vercel/geist-font) typeface (OFL 1.1).

@@ -1,0 +1,6 @@
+{
+  "name": "orca-hilo",
+  "version": "1.0.0",
+  "description": "Lets Claude keep the thread that the Hilo panel shows in Orca. Installed and removed by the Hilo plugin for Orca.",
+  "homepage": "https://github.com/mfjramirezf/orca-hilo"
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>Hilo</title>
@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="panel.css" />
   </head>
   <body>
-    <main class="skeleton" role="status" aria-label="Cargando el hilo">
+    <main class="skeleton" role="status" aria-label="Loading the thread">
       <section class="summary">
         <div class="fact">
           <span class="bar icon"></span>
@@ -39,7 +39,7 @@
     </main>
     <script type="module">
       import { start } from './panel.ts'
-      start(orca.plugin)
+      start(orca.plugin, orca.locale)
     </script>
   </body>
 </html>
