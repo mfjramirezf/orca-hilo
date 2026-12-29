@@ -46,7 +46,7 @@ function registeredChats(): Registered[] {
     .filter((name) => name.endsWith('.json'))
     .flatMap((name) => {
       const text = readOrNull(join(root(), 'chats', name))
-      return text === null ? [] : [{ id: name.slice(0, -'.json'.length), ...JSON.parse(text) }]
+      return text === null ? [] : [{ ...JSON.parse(text), id: name.slice(0, -'.json'.length) }]
     })
 }
 

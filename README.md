@@ -13,7 +13,7 @@ your Claude chat in view, so you can come back after an hour or a week and know 
 - **The path so far**, as a timeline: green for what is settled, yellow for what is still open.
 - **"Waiting for you"** in yellow only when the work is stopped until you answer.
 - **Survives compaction**: when Claude's context is summarized or you resume the chat, it gets the thread back.
-- **Pause it** in any chat. Bots, automations and chats opened by other agents are not followed.
+- **Pause it** in any chat. Bots, automations and chats that Orca opens for other agents are not followed unless you ask.
 - **11 languages**, the same as Orca. The thread itself is written in the language you talk to Claude in.
 
 ## Install
@@ -31,15 +31,15 @@ Orca plugins cannot talk to Claude, so pressing **Connect with Claude** adds a s
 an Orca chat, that you are following the thread and in which file to keep it.
 
 - **Data**: everything lives in `~/.hilo-chat` on your computer: the threads, the first 60 characters of each chat's
-  first message (to name it) and dates. Nothing is sent anywhere.
+  first message (to name it) and dates. Hilo sends nothing anywhere; Claude reads and writes the thread as part of your chat.
 - **Tokens**: showing the panel is free. Writing the thread is one more step for Claude when something changes the
   course; in our own use, over a week, those steps were 2.4 % of the total.
 - **Access**: `workspace:read` to know which workspace is in view, `agent:read` to know which chats it has.
 
 ## Remove
 
-Uninstall it from Orca. The Claude Code plugin notices on your next message and deletes itself. To remove it
-without uninstalling, run **Hilo: disconnect from Claude** from the command palette. Your threads stay in
+Uninstall it from Orca. The Claude Code plugin notices on your next message in an Orca chat and deletes itself. If you
+only turn Hilo off, it goes quiet within three days. To remove it right away without uninstalling, run **Hilo: disconnect from Claude** from the command palette. Your threads stay in
 `~/.hilo-chat` until you delete that folder.
 
 ## If the thread does not appear

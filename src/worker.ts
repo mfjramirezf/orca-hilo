@@ -82,10 +82,22 @@ export default function activate(orca: OrcaWorkerApi): void {
     refresh(known).catch((error: unknown) => orca.log(`Could not read the thread: ${String(error)}`))
   }
 
-  updateConnection()
-  signalOn()
+  // Si algo de esto falla, el panel igual tiene que abrir.
+  const signalQuietly = () => {
+    try {
+      signalOn()
+    } catch (error) {
+      orca.log(`Could not tell Claude that Hilo is on: ${String(error)}`)
+    }
+  }
+  try {
+    updateConnection()
+  } catch (error) {
+    orca.log(`Could not update what Claude uses: ${String(error)}`)
+  }
+  signalQuietly()
   clearInterval(signal) // de una activación anterior sin `deactivate`
-  signal = setInterval(signalOn, SIGNAL_MS)
+  signal = setInterval(signalQuietly, SIGNAL_MS)
   signal.unref()
 
   orca.panels.handle('claude.folder', () => shownFolder())

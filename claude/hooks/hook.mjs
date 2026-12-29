@@ -7,6 +7,7 @@
 import {
   closeSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
@@ -19,7 +20,6 @@ import {
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 const MAX_STEPS = 15
 const MAX_LINE = 110
@@ -53,7 +53,10 @@ function readOrNull(path) {
 
 /** Si el plugin se desinstaló, esta copia se borra sola: Orca no avisa al desinstalar. */
 function removeItself() {
-  const folder = dirname(dirname(fileURLToPath(import.meta.url)))
+  // La ruta con que Claude lo llamó: `import.meta.url` ya viene con los enlaces resueltos.
+  const folder = dirname(dirname(process.argv[1]))
+  // Con un enlace de por medio, borrar aquí borraría en otra parte.
+  if (['.', '.claude-plugin', 'hooks'].some((part) => lstatSync(join(folder, part)).isSymbolicLink())) return
   for (const file of ['.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/hook.mjs']) {
     rmSync(join(folder, file), { force: true })
   }
@@ -72,7 +75,7 @@ function pluginIsOn() {
   if (text === null) return false
   const { home, at } = JSON.parse(text)
   if (!existsSync(home)) {
-    removeItself()
+    if (existsSync(dirname(home))) removeItself() // si falta también la de arriba, el disco no está a mano
     return false
   }
   return Date.now() - at < SILENT_AFTER_MS

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, beforeEach, mockHost, mountWorker, test } from 'orca/testing'
@@ -57,6 +57,35 @@ test('nada se pone en Claude hasta conectar; desconectar lo quita y conserva lo 
   }
 })
 
+test('una carpeta que es un enlace no se escribe ni se borra', async () => {
+  const worker = await mount()
+  try {
+    await worker.request('claude.connect')
+    // La misma pieza, pero vista a través de un enlace: lo de más allá es del usuario.
+    const real = join(folder, 'del usuario')
+    cpSync(claudeFolder(), real, { recursive: true })
+    rmSync(claudeFolder(), { recursive: true })
+    symlinkSync(real, claudeFolder(), 'junction')
+    assert.equal((await worker.request('claude.connect')).failure, 'folder-taken')
+    await worker.command('disconnect')
+    writeFileSync(data('plugin.json'), JSON.stringify({ home: join(folder, 'ya-no-esta'), at: Date.now() }))
+    assert.equal(hear({ prompt: 'hola' }), '')
+    assert.deepEqual(readdirSync(join(real, 'hooks')), ['hook.mjs', 'hooks.json'])
+  } finally {
+    await worker.deactivate()
+  }
+})
+
+test('si no se puede escribir en la carpeta de datos, el panel igual abre', async () => {
+  writeFileSync(join(folder, 'datos'), 'no es una carpeta')
+  const worker = await mount()
+  try {
+    assert.equal(await worker.request('claude.folder'), claudeFolder())
+  } finally {
+    await worker.deactivate()
+  }
+})
+
 test('al actualizar el plugin, quien ya conectó recibe la pieza nueva', async () => {
   const first = await mount()
   await first.request('claude.connect')
@@ -98,6 +127,11 @@ test('si el plugin lleva días apagado calla, y si se desinstaló se borra solo'
   assert.ok(existsSync(signal.home))
 
   writeFileSync(data('plugin.json'), JSON.stringify({ ...signal, at: Date.now() - 4 * 86_400_000 }))
+  assert.equal(hear({ prompt: 'hola' }), '')
+  assert.equal(connected(), true)
+
+  // Sin la carpeta de arriba (un disco que no está a mano) calla, pero no se borra.
+  writeFileSync(data('plugin.json'), JSON.stringify({ home: join(folder, 'sin-disco', 'autor.hilo'), at: Date.now() }))
   assert.equal(hear({ prompt: 'hola' }), '')
   assert.equal(connected(), true)
 

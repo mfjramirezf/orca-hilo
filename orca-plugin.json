@@ -9,6 +9,14 @@
   "repository": "https://github.com/mfjramirezf/orca-hilo",
   "homepage": "https://github.com/mfjramirezf/orca-hilo#readme",
   "license": "MIT AND OFL-1.1",
+  "cover": { "path": "media/cover.png", "alt": "A chat about redesigning a store checkout, with the Hilo panel showing the goal, current work, your turn, parked topics and a timeline of steps." },
+  "screenshots": [
+    { "path": "media/1-thread.png", "alt": "Light theme view of the Hilo panel beside a chat, with seven steps and one still open in yellow." },
+    { "path": "media/2-waiting.png", "alt": "The Hilo panel highlighting \"Waiting for you\" in yellow while the chat asks whether guests can pay on delivery." },
+    { "path": "media/3-several-chats.png", "alt": "The Hilo panel with a picker for two chats and a paused thread offering \"Resume the thread\"." },
+    { "path": "media/4-connect.png", "alt": "First-run Hilo panel explaining the Claude Code plugin it adds, with a \"Connect with Claude\" button." },
+    { "path": "media/5-languages.png", "alt": "The same checkout thread in the Hilo panel in Spanish, Chinese, Japanese and German." }
+  ],
   "engines": { "orca": ">=1.4.274" },
   "execution": "trusted-worker",
   "pluginApi": 1,

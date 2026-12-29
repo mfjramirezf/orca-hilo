@@ -13,7 +13,7 @@ volver después de una hora o una semana y saber dónde ibas.
 - **El camino recorrido**, como línea de tiempo: verde lo resuelto, amarillo lo que sigue abierto.
 - **«Te toca ya»** en amarillo solo cuando el trabajo está detenido hasta que respondas.
 - **Sobrevive a la compactación**: cuando el contexto de Claude se resume o retomas el chat, recibe el hilo de vuelta.
-- **Se pausa** en cualquier chat. No sigue bots, automatizaciones ni chats que abren otros agentes.
+- **Se pausa** en cualquier chat. No sigue bots, automatizaciones ni chats que Orca abre para otros agentes, salvo que lo pidas.
 - **11 idiomas**, los mismos de Orca. El hilo se escribe en el idioma en que le hablas a Claude.
 
 ## Instalar
@@ -31,13 +31,13 @@ Code en `~/.claude/skills/orca-hilo`. No toca tus ajustes de Claude. Ese plugin 
 de un chat de Orca, que sigues el hilo y en qué archivo llevarlo.
 
 - **Datos**: todo queda en `~/.hilo-chat`, en tu equipo: los hilos, los primeros 60 caracteres del primer mensaje de
-  cada chat (para nombrarlo) y fechas. No se envía nada a ninguna parte.
+  cada chat (para nombrarlo) y fechas. Hilo no envía nada a ninguna parte; Claude lee y escribe el hilo como parte de tu chat.
 - **Tokens**: mostrar el panel no gasta. Escribir el hilo es un paso más de Claude cuando algo cambia el rumbo; en
   nuestro uso, en una semana, esos pasos fueron el 2,4 % del total.
 - **Accesos**: `workspace:read` para saber qué espacio está a la vista y `agent:read` para saber qué chats tiene.
 
 ## Quitar
 
-Desinstálalo desde Orca. El plugin de Claude Code lo nota en tu siguiente mensaje y se borra solo. Para quitarlo sin
-desinstalar, usa **Hilo: disconnect from Claude** en la paleta de comandos. Tus hilos quedan en `~/.hilo-chat` hasta
+Desinstálalo desde Orca. El plugin de Claude Code lo nota en tu siguiente mensaje en un chat de Orca y se borra solo. Si
+solo apagas Hilo, deja de actuar en tres días a lo más. Para quitarlo de inmediato sin desinstalar, usa **Hilo: disconnect from Claude** en la paleta de comandos. Tus hilos quedan en `~/.hilo-chat` hasta
 que borres esa carpeta.
