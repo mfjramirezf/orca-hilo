@@ -30,9 +30,10 @@ body:
     id: version
     attributes:
       label: Hilo version
-      description: The latest is 0.11.0. If you are not sure, leave it selected. To check yours, open Settings → Plugins in Orca.
+      description: The latest is 0.12.0. If you are not sure, leave it selected. To check yours, open Settings → Plugins in Orca.
       options:
-        - 0.11.0 (latest)
+        - 0.12.0 (latest)
+        - 0.11.0
         - An earlier version
       default: 0
     validations:

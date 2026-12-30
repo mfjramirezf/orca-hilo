@@ -88,9 +88,18 @@ header {
   background: var(--line);
 }
 
-/* El inicio no se va con el scroll: los pasos pasan por detrás. */
+/* El paso más reciente y el inicio no se van con el scroll: los demás pasan por detrás. */
+.steps > .latest {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--surface);
+  container-type: scroll-state;
+}
+
 .origin {
   position: sticky;
+  z-index: 1;
   bottom: -12px; /* el margen interior de la lista */
   flex: none;
   margin: 0 calc(-1 * var(--edge)) -12px;
@@ -99,19 +108,44 @@ header {
   container-type: scroll-state;
 }
 
+/* Lo que pasa por detrás se desvanece en vez de cortarse; la línea sigue. */
+.steps > .latest::after,
+.origin::before {
+  position: absolute;
+  height: 20px;
+  background:
+    linear-gradient(var(--line), var(--line)) 3.5px 0 / 1px 100% no-repeat,
+    linear-gradient(var(--fade), transparent, var(--surface));
+  pointer-events: none;
+}
+
+.steps > .latest::after {
+  --fade: to top;
+  inset: 100% 0 auto;
+}
+
+.origin::before {
+  --fade: to bottom;
+  inset: auto var(--edge) 100%;
+}
+
 /* Solo cuando hay pasos detrás. */
+@container scroll-state(stuck: top) {
+  .steps > .latest::after {
+    content: '';
+  }
+}
+
 @container scroll-state(stuck: bottom) {
   .origin::before {
-    display: block;
-    margin: 0 calc(-1 * var(--edge)) 8px;
-    border-top: 1px solid var(--line);
     content: '';
   }
 }
 
 /* Entre el inicio y un primer paso lejano. Ocupa todo el ancho para que su aviso aparezca al pasar el mouse. */
 .long {
-  height: 24px;
+  height: 18px; /* tres puntos */
+  margin: 2px 0;
   background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 2px 0 / 4px 6px repeat-y;
 }
 
