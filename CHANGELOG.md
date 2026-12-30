@@ -3,6 +3,11 @@
 Versions before 0.10.0 were personal builds, renumbered here from their original 1.x and 2.x. Dates and changes are
 the real ones. They needed a hand-installed hook, so only 0.11.0 and later are published.
 
+## 0.12.0 — 2026-12-29
+
+- When the timeline scrolls, the first step that does not fit stays above the start, and changes as you scroll.
+- The dotted stretch has three dots, and there is no divider above the start.
+
 ## 0.11.0 — 2026-12-29
 
 First public version (beta).

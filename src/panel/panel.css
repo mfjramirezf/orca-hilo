@@ -81,7 +81,7 @@ header {
 }
 
 .steps {
-  --lead: 12px;
+  --lead: 4px; /* la línea que va pegada al inicio */
 }
 
 .steps:has(.long) {
@@ -143,6 +143,12 @@ header {
 
 .origin .gap {
   height: var(--lead);
+}
+
+/* El resto de esa separación se encoge como las demás. */
+.gap:has(+ .origin) {
+  flex-basis: 8px;
+  min-height: 0;
 }
 
 /* Entre el inicio y un primer paso lejano. Ocupa todo el ancho para que su aviso aparezca al pasar el mouse. */

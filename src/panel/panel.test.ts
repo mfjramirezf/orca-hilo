@@ -91,7 +91,7 @@ test('la línea termina en el inicio de la conversación, punteada si el primer 
   // Cerca, sin fechas o sin pasos no hay salto que mostrar.
   for (const stepTimes of [[since + day, null, null], [null, null, null]]) {
     view.post('view.changed', seeing({ ...chat, since, stepTimes }))
-    assert.equal(view.all('.gap').length, 3)
+    assert.equal(view.all('.steps > .gap').length, 3)
     assert.deepEqual(view.all('.long'), [])
   }
   view.post('view.changed', seeing({ ...chat, since, thread: '- **Objetivo:** uno' }))

@@ -47,15 +47,15 @@ const LONG_GAP = 86_400_000
  * Donde partió la conversación; queda a la vista aunque la línea tenga scroll. Los pasos antiguos se
  * juntan, así que puede quedar lejos del primero que se ve.
  */
-function origin(since: number, times: Chat['stepTimes']): HTMLElement {
+function origin(since: number, times: Chat['stepTimes']): HTMLElement[] {
   const age = timeSince(since)
   age.title = fill(say.firstMessage, { date: age.title })
   const first = times.find((at) => at !== null) ?? since
   const row = el('div', 'step', el('span', 'dot'), el('span', '', say.start), age)
-  if (first - since <= LONG_GAP) return el('li', 'origin', times.length > 0 ? gap('div') : null, row)
+  if (first - since <= LONG_GAP) return times.length > 0 ? [gap(), el('li', 'origin', gap('div'), row)] : [el('li', 'origin', row)]
   const dots = el('div', 'long')
   dots.title = say.mainSteps
-  return el('li', 'origin', dots, row)
+  return [el('li', 'origin', dots, row)]
 }
 
 /** Amarillo, lo que sigue abierto; verde, lo resuelto. Lo más reciente va arriba y el inicio, al final. */
@@ -75,7 +75,7 @@ function timeline(steps: Step[], { stepTimes: times, since }: Chat): HTMLElement
     )
   })
   const path = rows.reverse().flatMap((row, index) => (index === 0 ? [row] : [gap(), row]))
-  if (since !== null) path.push(origin(since, steps.length > 0 ? times : []))
+  if (since !== null) path.push(...origin(since, steps.length > 0 ? times : []))
   const list = el('ol', 'steps scroll', ...path)
   list.setAttribute('reversed', '')
   list.setAttribute('aria-label', say.steps)
