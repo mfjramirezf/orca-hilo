@@ -69,6 +69,46 @@ header {
   padding: 0 var(--edge) 12px;
 }
 
+/* Al pie queda siempre un paso entero: el primero que no cabe. Al bajar se suelta y entra el siguiente.
+   Los que no caben coinciden todos en ese lugar; `pin` (panel.ts) deja ver solo uno. */
+.steps > .step {
+  position: sticky;
+  bottom: -12px; /* el margen interior de la lista */
+}
+
+.steps:has(.origin) > .step {
+  bottom: calc(15px + var(--lead)); /* el alto del inicio */
+}
+
+.steps {
+  --lead: 12px;
+}
+
+.steps:has(.long) {
+  --lead: 22px;
+}
+
+.steps > .waiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.steps > .pinned {
+  z-index: 1;
+}
+
+/* El paso que pasa por detrás se desvanece en vez de cortarse; la línea sigue. */
+.steps > .covering::after {
+  position: absolute;
+  inset: auto 0 100%;
+  height: 12px;
+  background:
+    linear-gradient(var(--line), var(--line)) 3.5px 0 / 1px 100% no-repeat,
+    linear-gradient(transparent, var(--surface) 80%);
+  content: '';
+  pointer-events: none;
+}
+
 .step {
   position: relative;
   display: grid;
@@ -76,6 +116,7 @@ header {
   grid-template-columns: 8px minmax(0, 1fr) auto;
   column-gap: 10px;
   color: var(--muted);
+  background: var(--surface);
   font-size: 11px;
   line-height: 15px;
 }
@@ -91,27 +132,23 @@ header {
 /* El inicio no se va con el scroll: los pasos pasan por detrás. */
 .origin {
   position: sticky;
+  z-index: 2;
   bottom: -12px; /* el margen interior de la lista */
   flex: none;
   margin: 0 calc(-1 * var(--edge)) -12px;
   padding: 0 var(--edge) 12px;
   background: var(--surface);
-  container-type: scroll-state;
+  white-space: nowrap;
 }
 
-/* Solo cuando hay pasos detrás. */
-@container scroll-state(stuck: bottom) {
-  .origin::before {
-    display: block;
-    margin: 0 calc(-1 * var(--edge)) 8px;
-    border-top: 1px solid var(--line);
-    content: '';
-  }
+.origin .gap {
+  height: var(--lead);
 }
 
 /* Entre el inicio y un primer paso lejano. Ocupa todo el ancho para que su aviso aparezca al pasar el mouse. */
 .long {
-  height: 24px;
+  height: 18px; /* tres puntos */
+  margin: 2px 0;
   background: radial-gradient(circle, var(--muted) 1px, transparent 1.5px) 2px 0 / 4px 6px repeat-y;
 }
 

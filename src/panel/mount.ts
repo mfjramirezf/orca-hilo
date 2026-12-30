@@ -18,7 +18,7 @@ export async function mountPanel(
   locale = 'es'
 ) {
   const window = parseHTML(`<!doctype html><html><body>${body}</body></html>`)
-  Object.assign(globalThis, { document: window.document })
+  Object.assign(globalThis, { window, document: window.document })
   // linkedom no lleva la cuenta del foco.
   let focused: unknown = null
   Object.defineProperty(window.document, 'activeElement', { get: () => focused })
