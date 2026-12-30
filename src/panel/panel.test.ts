@@ -73,8 +73,7 @@ test('lo último va arriba; el último paso y lo abierto se destacan', async () 
   const view = await mounting({ ...chat, stepTimes: [null, at, at] })
   assert.deepEqual(view.texts('.label'), ['Objetivo', 'Vamos en', 'Aparcado'])
   assert.deepEqual(view.texts('.step'), ['Tercer paso.3h', 'Segundo paso.3h', 'Primer paso.'])
-  const marks = (node: Element) => ['latest', 'open'].filter((name) => node.classList.contains(name)).join()
-  assert.deepEqual(view.all('.step').map(marks), ['latest', 'open', ''])
+  assert.deepEqual(view.all('.step').map((node) => node.className), ['step latest', 'step open', 'step'])
   assert.deepEqual(view.all('.dot').map((node) => node.getAttribute('aria-label')), ['Resuelto', 'Abierto', 'Resuelto'])
   view.unmount()
 })
@@ -91,31 +90,13 @@ test('la línea termina en el inicio de la conversación, punteada si el primer 
   // Cerca, sin fechas o sin pasos no hay salto que mostrar.
   for (const stepTimes of [[since + day, null, null], [null, null, null]]) {
     view.post('view.changed', seeing({ ...chat, since, stepTimes }))
-    assert.equal(view.all('.steps > .gap').length, 3)
+    assert.equal(view.all('.gap').length, 3)
     assert.deepEqual(view.all('.long'), [])
   }
   view.post('view.changed', seeing({ ...chat, since, thread: '- **Objetivo:** uno' }))
   assert.deepEqual(view.texts('.steps li'), ['Inicio de la conversación14d'])
   view.post('view.changed', seeing(chat))
   assert.deepEqual(view.all('.origin'), [])
-  view.unmount()
-})
-
-test('al pie queda pegado el primer paso que no cabe, y cambia al bajar', async () => {
-  const view = await mounting(chat)
-  const list = view.all('.steps')[0]
-  /** El borde de arriba y el de abajo de cada paso; el simulador no calcula medidas. */
-  const scrolled = (...boxes: [number, number][]) => {
-    view.all('.steps > .step').forEach((row, index) => {
-      const [top, bottom] = boxes[index]
-      row.getBoundingClientRect = () => ({ top, bottom }) as DOMRect
-    })
-    list.dispatchEvent(new window.Event('scroll'))
-    return ['pinned', 'covering', 'waiting'].map((name) => view.texts(`.steps > .${name}`))
-  }
-  assert.deepEqual(scrolled([0, 15], [20, 50], [35, 50]), [['Segundo paso.'], [], ['Primer paso.']])
-  assert.deepEqual(scrolled([-20, -5], [10, 40], [35, 50]), [['Primer paso.'], ['Primer paso.'], []])
-  assert.deepEqual(scrolled([-40, -25], [-10, 20], [35, 50]), [['Primer paso.'], [], []])
   view.unmount()
 })
 

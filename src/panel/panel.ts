@@ -34,8 +34,8 @@ function summary(thread: Thread, answered: boolean): HTMLElement {
 }
 
 /** La separación entre dos pasos es un elemento porque se encoge cuando no caben todos. */
-function gap(tag = 'li'): HTMLElement {
-  const node = el(tag, 'gap')
+function gap(): HTMLElement {
+  const node = el('li', 'gap')
   node.setAttribute('aria-hidden', 'true')
   return node
 }
@@ -52,7 +52,7 @@ function origin(since: number, times: Chat['stepTimes']): HTMLElement[] {
   age.title = fill(say.firstMessage, { date: age.title })
   const first = times.find((at) => at !== null) ?? since
   const row = el('div', 'step', el('span', 'dot'), el('span', '', say.start), age)
-  if (first - since <= LONG_GAP) return times.length > 0 ? [gap(), el('li', 'origin', gap('div'), row)] : [el('li', 'origin', row)]
+  if (first - since <= LONG_GAP) return [gap(), el('li', 'origin', row)]
   const dots = el('div', 'long')
   dots.title = say.mainSteps
   return [el('li', 'origin', dots, row)]
@@ -75,28 +75,13 @@ function timeline(steps: Step[], { stepTimes: times, since }: Chat): HTMLElement
     )
   })
   const path = rows.reverse().flatMap((row, index) => (index === 0 ? [row] : [gap(), row]))
-  if (since !== null) path.push(...origin(since, steps.length > 0 ? times : []))
+  if (since !== null) path.push(...origin(since, times).slice(path.length === 0 ? -1 : 0))
   const list = el('ol', 'steps scroll', ...path)
   list.setAttribute('reversed', '')
   list.setAttribute('aria-label', say.steps)
   list.tabIndex = 0
   list.dataset.key = 'steps'
-  list.addEventListener('scroll', pin, { passive: true })
   return list
-}
-
-/** Elige el paso que queda pegado al pie: el primero que no cabe. Los siguientes esperan su turno ocultos. */
-function pin(): void {
-  const rows = [...document.querySelectorAll<HTMLElement>('.steps > .step')]
-  const boxes = rows.map((row) => row.getBoundingClientRect())
-  // El último siempre está al pie: pegado o, con el scroll al final, en su propio lugar.
-  const foot = (boxes.at(-1)?.bottom ?? 0) - 0.5
-  const pinned = boxes.findIndex(({ bottom }) => bottom >= foot)
-  rows.forEach((row, index) => {
-    row.classList.toggle('waiting', index > pinned)
-    row.classList.toggle('pinned', index === pinned)
-    row.classList.toggle('covering', index === pinned && index > 0 && boxes[index - 1].bottom > boxes[index].top)
-  })
 }
 
 function written(markdown: string, chat: Chat): Node[] {
@@ -232,7 +217,6 @@ export function start(bridge: Bridge, locale: string): () => void {
       return
     }
     redraw(notice, chats.length > 1 ? choices(chats, current) : null, ...conversation(current))
-    pin()
   }
 
   const subscriptions = [
@@ -250,10 +234,7 @@ export function start(bridge: Bridge, locale: string): () => void {
     })
     .catch(fail)
   const clock = setInterval(refreshTimes, 1_000)
-  window.addEventListener('resize', pin)
-  document.fonts?.ready.then(pin) // con la letra definitiva cambia el alto de los pasos
   return () => {
-    window.removeEventListener('resize', pin)
     clearInterval(clock)
     for (const subscription of subscriptions) subscription.dispose()
   }

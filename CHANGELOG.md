@@ -5,7 +5,7 @@ the real ones. They needed a hand-installed hook, so only 0.11.0 and later are p
 
 ## 0.12.0 — 2026-12-29
 
-- When the timeline scrolls, the first step that does not fit stays above the start, and changes as you scroll.
+- When the timeline scrolls, the latest step stays at the top, as the start does at the bottom, and the rest fade behind them.
 - The dotted stretch has three dots, and there is no divider above the start.
 
 ## 0.11.0 — 2026-12-29
